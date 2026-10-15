@@ -1,0 +1,33 @@
+/* Design tokens. Elevation bands run valley -> summit. */
+:root {
+  --band-0: #2a362c; /* valley forest */
+  --band-1: #4a5a3a; /* moss */
+  --band-2: #8a8a4a; /* olive */
+  --band-3: #c19a4b; /* warm ochre */
+  --band-4: #a65b3e; /* high alpine terracotta */
+  /* Elevation ramp (mirrors RAMP in map/layers.ts) */
+  --ramp-0: #1c3524;
+  --ramp-1: #2c5233;
+  --ramp-2: #4a7a47;
+  --ramp-3: #8db388;
+  --ramp-4: #e6dcc0; /* cream */
+  --ramp-5: #d9a45a;
+  --ramp-6: #d4772e;
+  --ramp-7: #8a4a2b;
+  --water: #2e3b48; /* deep slate */
+  --accent: #00f5d4; /* data paths, interactive elements */
+
+  --text: #f2efe6;
+  --text-muted: #c9c5b8;
+  --glass-bg: rgba(20, 26, 22, 0.72);
+  --glass-border: rgba(242, 239, 230, 0.14);
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --radius: 14px;
+}

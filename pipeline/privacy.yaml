@@ -1,0 +1,6 @@
+# GPS publication policy. NOT DECIDED YET. Nothing from OwnTracks is published
+# until this file is filled in and reviewed.
+policy: undecided
+exclusion_zones: []      # [{name, lat, lon, radius_m}]
+time_delay_days: null
+coordinate_rounding_dp: null

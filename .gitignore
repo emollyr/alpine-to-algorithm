@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+.venv/
+__pycache__/
+.DS_Store
+# Raw GPS and source rasters must never be committed or deployed
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
