@@ -1,12 +1,17 @@
 /* Design tokens. Map colours live in map/elevation-ramp.json (MapLibre can't read CSS vars). */
 :root {
   --deep-sea: #172029; /* page behind the map; = first sea stop in elevation-ramp.json */
-  --accent: #00f5d4; /* data paths, interactive elements */
+  --accent: #d4772e; /* links, highlights; = the 2300 m stop in elevation-ramp.json */
 
   --text: #f2efe6;
   --text-muted: #c9c5b8;
   --glass-bg: rgba(20, 26, 22, 0.72);
   --glass-border: rgba(242, 239, 230, 0.14);
+  --bar-bg: rgba(14, 19, 24, 0.88); /* top bar, chapter panel, timeline */
+
+  --header-h: 3.25rem;
+  --timeline-h: 4.75rem;
+  --panel-w: min(26rem, 38vw);
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;

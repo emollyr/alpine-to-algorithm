@@ -37,6 +37,15 @@ const layerElements = (layers: LayerProps[], prefix?: string) =>
   layers.map((l) => <Layer key={l.id} {...l} id={prefix ? `${prefix}-${l.id}` : l.id} />);
 
 /**
+ * The map is decoration (the chapter panel carries the content), so hide the
+ * canvas from screen readers but keep the credits control reachable: the
+ * data licences require the attribution to stay available.
+ */
+function hideCanvas(e: MapEvent) {
+  e.target.getCanvasContainer().setAttribute("aria-hidden", "true");
+}
+
+/**
  * Compact credits expand when sources load and normally collapse on drag, which
  * never happens here (the map isn't interactive): collapse them whenever the map
  * settles instead, i.e. after loading and after each move.
@@ -54,7 +63,7 @@ export function MapCanvas() {
   const snapCamera = useScrollCamera(mapRef);
 
   return (
-    <div className="map-layer" aria-hidden="true">
+    <div className="map-layer">
       <Map
         ref={mapRef}
         mapStyle={baseStyle}
@@ -66,7 +75,10 @@ export function MapCanvas() {
         maxPitch={0}
         // The scroll bar is the only control: no panning, zooming or rotating by hand
         interactive={false}
-        onLoad={snapCamera}
+        onLoad={(e) => {
+          hideCanvas(e);
+          snapCamera();
+        }}
         onIdle={collapseCredits}
         attributionControl={false}
         style={{ width: "100%", height: "100%" }}

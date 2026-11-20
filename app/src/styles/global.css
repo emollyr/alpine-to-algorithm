@@ -21,24 +21,217 @@ code,
 pre {
   font-family: var(--font-mono);
 }
+a {
+  color: var(--accent);
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* Headings get focus programmatically after navigation; no ring for that */
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Site shell ---------- */
+
+.skip-link {
+  position: fixed;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 20;
+  padding: var(--space-1) var(--space-2);
+  background: var(--deep-sea);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(8px);
+}
+.site--film .site-header {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: linear-gradient(var(--bar-bg), transparent);
+  border-bottom: none;
+  backdrop-filter: none;
+}
+.site-name {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: 0.01em;
+}
+#site-nav ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#site-nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+#site-nav a:hover {
+  color: var(--text);
+}
+#site-nav a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.nav-toggle {
+  display: none;
+}
+.nav-toggle,
+.chapter-panel-toggle {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: 0.2rem 0.8rem;
+  cursor: pointer;
+}
+
+/* ---------- Reading pages ---------- */
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3) calc(2 * var(--space-4));
+}
+.page-header {
+  margin-bottom: var(--space-3);
+}
+.page-header h1 {
+  margin: 0 0 var(--space-1);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.15;
+}
+.page-intro,
+.entry-meta {
+  margin: 0;
+  color: var(--text-muted);
+}
+.entry-meta {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+.prose h2 {
+  margin-top: var(--space-4);
+  line-height: 1.25;
+}
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+.page section {
+  margin-top: var(--space-4);
+}
+.page-footer {
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--glass-border);
+}
+.entry-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--glass-border);
+}
+.entry h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+.entry h2 a {
+  color: var(--text);
+}
+.entry p {
+  margin: 0.25rem 0 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chips a {
+  display: inline-block;
+  padding: 0.15rem 0.75rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
+.chips a:hover {
+  background: var(--accent);
+  color: var(--deep-sea);
+}
+.cv {
+  margin: 0;
+}
+.cv-item {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.cv dt {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding-top: 0.15rem;
+}
+.cv dd {
+  margin: 0;
+}
+
+/* ---------- Journey: map, scroll track, chapter panel, timeline ---------- */
 
 .map-layer {
   position: fixed;
   inset: 0;
   z-index: 0;
 }
-.story {
-  position: relative;
-  z-index: 1;
-}
-
 /* Invisible scroll track: gives the page its length; .step = one chapter's dwell span */
 .track {
   position: relative;
+  z-index: 1;
   pointer-events: none;
 }
 .step {
@@ -48,62 +241,179 @@ pre {
   scroll-margin-top: 15vh;
 }
 
-/* Cards are pinned over the map and fade in at their stop (opacity set from scroll) */
-.cards {
+/* Every chapter, beside the map; --shift and --o are set from the scroll (ChapterPanel) */
+.chapter-panel {
   position: fixed;
-  inset: 0;
-  pointer-events: none;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--panel-w);
+  overflow: hidden;
+  background: var(--bar-bg);
+  border-right: 1px solid var(--glass-border);
 }
-.card-slot {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: var(--space-3);
-  will-change: opacity, transform;
+.chapter-list {
+  position: relative;
+  margin: 0;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  list-style: none;
+  transform: translateY(var(--shift, 0px));
+  will-change: transform;
 }
-.card-slot--right {
-  justify-content: flex-end;
+.chapter {
+  padding: var(--space-3) 0;
+  opacity: var(--o, 1);
 }
-.card-slot[aria-hidden="false"] .card {
-  pointer-events: auto;
-}
-
-.card {
-  max-width: 34rem;
-  padding: var(--space-3);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(10px);
-}
-.card h2 {
+.chapter h2 {
   margin: 0 0 var(--space-1);
-  line-height: 1.2;
+  font-size: 1.35rem;
+  line-height: 1.25;
 }
-.card p {
+.chapter h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.chapter h2 a:hover {
+  text-decoration: underline;
+}
+.chapter-meta {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+.chapter-body {
   margin: 0;
   color: var(--text-muted);
 }
-.card .place {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--accent);
-  margin-bottom: var(--space-1);
+.chapter-panel-toggle {
+  display: none;
 }
 
-@media (max-width: 640px) {
-  .card-slot,
-  .card-slot--right {
-    justify-content: center;
-    align-items: flex-end;
-  }
+/* A compact bar, centred in the map area beside the chapter panel */
+.timeline {
+  position: fixed;
+  z-index: 3;
+  left: var(--panel-w);
+  right: 0;
+  bottom: 0;
+  height: var(--timeline-h);
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  pointer-events: none;
 }
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    backdrop-filter: none;
-    background: #141a16;
-  }
+/* The whole bar is a drag surface for scrubbing the film */
+.timeline-bar {
+  position: relative;
+  width: min(38rem, 100%);
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+/* Dark backing behind rail and labels, a little wider than the rail */
+.timeline-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem -1.5rem 0.5rem;
+  z-index: -1;
+  background: var(--bar-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+.timeline-bar:active {
+  cursor: grabbing;
+}
+.timeline-rail:focus-visible {
+  outline-offset: 8px;
+}
+.timeline-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1.6rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--glass-border);
+}
+.timeline-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: scaleX(var(--pos, 0));
+  transform-origin: left;
+}
+.timeline-dot,
+.timeline-marker {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at, var(--pos, 0)) * 100%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.timeline-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--deep-sea);
+  border: 2px solid var(--glass-border);
+}
+.timeline-dot[data-reached="true"] {
+  border-color: var(--accent);
+}
+.timeline-marker {
+  left: calc(var(--pos, 0) * 100%);
+  width: 15px;
+  height: 15px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(212, 119, 46, 0.25);
+}
+.timeline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline li {
+  position: absolute;
+  top: 2.1rem;
+  left: calc(var(--at) * 100%);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.timeline li:first-child {
+  transform: none;
+  text-align: left;
+}
+.timeline li:last-child {
+  transform: translateX(-100%);
+  text-align: right;
+}
+.timeline a {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+.timeline a[aria-current="step"] {
+  color: var(--text);
+}
+.timeline-place {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.timeline-when {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+/* Map credits (the (i) button) sit above the timeline instead of under it */
+.site--film .maplibregl-ctrl-bottom-right {
+  bottom: var(--timeline-h);
 }
 
 /* Paper grain over the map: fine noise, multiplied into the colours */
@@ -114,4 +424,121 @@ pre {
   opacity: 0.18;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 640px) {
+  :root {
+    --timeline-h: 3.75rem;
+  }
+  .site-header {
+    padding: 0 var(--space-2);
+  }
+  .nav-toggle {
+    display: block;
+  }
+  #site-nav {
+    position: absolute;
+    top: 100%;
+    right: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--bar-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(8px);
+  }
+  #site-nav[data-open="false"] {
+    display: none;
+  }
+  #site-nav ul {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  /* Chapter panel becomes a bottom sheet with just the current chapter */
+  .chapter-panel {
+    top: auto;
+    bottom: var(--timeline-h);
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    max-height: 55vh;
+    overflow-y: auto;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(10px);
+  }
+  .chapter-list {
+    padding: 0 var(--space-2);
+    transform: none;
+  }
+  .chapter {
+    opacity: 1;
+    padding: var(--space-2) 0;
+  }
+  .chapter:not([aria-current]) {
+    display: none;
+  }
+  .chapter article {
+    padding-right: 4.5rem; /* room for the More/Less toggle */
+  }
+  .chapter h2 {
+    font-size: 1.1rem;
+  }
+  .chapter-panel:not([data-expanded="true"]) :is(.chapter-body, .chips) {
+    display: none;
+  }
+  .chapter-panel-toggle {
+    display: block;
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 1;
+  }
+
+  /* The bottom sheet would cover the map credits; put them under the top bar */
+  .site--film .maplibregl-ctrl-bottom-right {
+    top: var(--header-h);
+    bottom: auto;
+  }
+
+  /* Timeline: dots for every stop, a label only for the current one */
+  .timeline {
+    left: 0;
+    padding: 0 var(--space-3);
+  }
+  .timeline-bar {
+    width: 100%;
+  }
+  .timeline-bar::before {
+    inset: 0.25rem -1rem;
+  }
+  .timeline-rail {
+    top: 1.1rem;
+  }
+  .timeline li {
+    top: 1.5rem;
+  }
+  .timeline a:not([aria-current]):not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cv-item {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .chapter-panel,
+  .site-header,
+  #site-nav {
+    backdrop-filter: none;
+    background: #141a16;
+  }
 }

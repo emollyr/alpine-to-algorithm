@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  cameraAt,
-  cardOpacity,
-  distanceKm,
-  interpolateLngLat,
-  legLengths,
-} from "./camera";
+import { cameraAt, distanceKm, interpolateLngLat, legLengths } from "./camera";
 import { chapters } from "@/content/chapters";
 
 const cams = chapters.map((c) => c.camera);
@@ -38,7 +32,11 @@ describe("cameraAt", () => {
   });
 
   it("zooms out only a little on a short leg", () => {
-    const mid = cameraAt(1.5, cams);
+    // Salzburg -> across town (~15 km)
+    const mid = cameraAt(0.5, [
+      { center: [13.04, 47.8], zoom: 11.5 },
+      { center: [13.12, 47.68], zoom: 11.8 },
+    ]);
     expect(mid.zoom).toBeGreaterThan(10);
   });
 
@@ -50,22 +48,15 @@ describe("cameraAt", () => {
 
 describe("legLengths", () => {
   it("has one entry per leg, longer for longer legs", () => {
-    const legs = legLengths(cams);
-    expect(legs).toHaveLength(cams.length - 1);
-    // Cape Town -> Salzburg (~9000 km) vs Salzburg -> the Alps (~15 km)
+    expect(legLengths(cams)).toHaveLength(cams.length - 1);
+    // Cape Town -> Salzburg (~9000 km) vs Salzburg -> across town (~15 km)
+    const legs = legLengths([
+      { center: [18.42, -33.96], zoom: 11 },
+      { center: [13.04, 47.8], zoom: 11.5 },
+      { center: [13.12, 47.68], zoom: 11.8 },
+    ]);
     expect(legs[0]).toBeGreaterThan(legs[1] * 3);
     legs.forEach((l) => expect(l).toBeGreaterThanOrEqual(1));
-  });
-});
-
-describe("cardOpacity", () => {
-  it("is fully shown at its stop and hidden away from it", () => {
-    expect(cardOpacity(1, 1)).toBe(1);
-    expect(cardOpacity(1.5, 1)).toBe(0);
-    expect(cardOpacity(0.5, 1)).toBe(0);
-    const mid = cardOpacity(1.06, 1);
-    expect(mid).toBeGreaterThan(0);
-    expect(mid).toBeLessThan(1);
   });
 });
 

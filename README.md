@@ -3,10 +3,23 @@
 An interactive, scrollytelling ePortfolio for the Copernicus Master in Digital Earth
 (GeoData Science & AI4EO): Cape Town → Salzburg → Brittany.
 
-Scrolling plays the journey like a film. A full-screen papercut terrain map flies
-from place to place, and each chapter's card fades in when the camera arrives.
+The home page plays the journey like a film. Scrolling flies a full-screen papercut
+terrain map from place to place. A side panel carries every chapter's text, highlighting
+the current one, and a timeline along the bottom shows where you are. A top menu leads to
+the other pages: Projects, Notes, Hikes and About (with Tracks to come).
 
-## How it works
+## Pages
+
+| Path | Page |
+|------|------|
+| `/` | Journey: map film, chapter panel, draggable timeline. Opens on the chapter whose dates include today; `/#salzburg` jumps to a chapter |
+| `/projects`, `/projects/<slug>` | Projects, one MDX file each |
+| `/notes`, `/hikes`, `/tracks` | Placeholders for now |
+| `/about` | Bio, CV, LinkedIn, publications |
+
+See [ADR 0004](docs/adr/0004-site-structure.md) for routing, content and hosting decisions.
+
+## How the Journey works
 
 - **The map** (`app/src/map/`): MapLibre, always top-down, not interactive; the
   scroll bar is the only control. Layers from bottom to top:
@@ -14,11 +27,14 @@ from place to place, and each chapter's card fades in when the camera arrives.
   2. world rivers and lakes
   3. detailed terrain at each place (fades in when zoomed in)
   4. OpenStreetMap sea, lakes and rivers
-- **The scroll** (`app/src/story/`, `app/src/map/useScrollCamera.ts`): an invisible track sets
-  the page length. Each chapter has a reading stretch where the camera rests. Between those,
-  the camera flies along the great circle, zooming out for long journeys
-  (`app/src/lib/camera.ts`). Longer journeys get more scroll.
-- **Content** (`app/src/content/chapters.ts`): chapter text and where the camera stops.
+- **The scroll** (`app/src/story/`, `app/src/map/useScrollCamera.ts`): an invisible track
+  (`story/track.ts`) sets the page length. Each chapter has a reading stretch where the camera
+  rests. Between those, the camera flies along the great circle, zooming out for long
+  journeys (`app/src/lib/camera.ts`). Longer journeys get more scroll.
+- **Panel and timeline** (`story/ChapterPanel.tsx`, `story/Timeline.tsx`) follow the film by
+  writing CSS variables from the store, so scrolling doesn't re-render React.
+- **Content** (`app/src/content/chapters.ts`): chapter text, dates, links and where the
+  camera stops.
 - **Colours**: by absolute elevation, defined once in `app/src/map/elevation-ramp.json`.
 
 ## Layout
@@ -26,6 +42,8 @@ from place to place, and each chapter's card fades in when the camera arrives.
 | Path | Purpose |
 |------|---------|
 | `app/` | The website (Vite + React + TypeScript + MapLibre). Static output, no server |
+| `app/src/content/` | Chapters, profile (About page) and MDX collections (`projects/`) |
+| `app/build/` | Build plugins: frontmatter validation, one HTML file per route, sitemap |
 | `app/public/data/` | Map data built by the pipeline: terrain bands (GeoJSON) and water (PMTiles) |
 | `pipeline/` | Offline Python processing: terrain bands, water extraction, later GPS sanitising |
 | `data/raw/` | Downloads and source data. **Gitignored, never deployed** (OwnTracks files live here) |
@@ -47,7 +65,13 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run preview    # serve the build
 ```
+
+CI runs lint, typecheck, tests and build on every push. To publish on GitHub Pages: in the
+repo settings set Pages > Source to "GitHub Actions" and add the repository variable
+`DEPLOY_PAGES` = `true`. Every green push to `main` then deploys. (Pages on a private repo
+needs GitHub Pro, which is free with the GitHub Student Developer Pack.)
 
 The map data is already in `app/public/data/`. To rebuild it, or to add a place,
 see [pipeline/README.md](pipeline/README.md):
@@ -60,6 +84,13 @@ uv run world_bands.py                      # world terrain (needs the ETOPO down
 uv run build_water.py                      # sea, lakes and rivers
 uvx ruff check . && uvx ruff format --check .
 ```
+
+## Adding content
+
+- **Project:** add `app/src/content/projects/<slug>.mdx` with frontmatter `title`, `date`
+  (YYYY-MM-DD), `summary`, optional `tags`, `chapter` (a Journey chapter id, which adds a
+  link there) and `links`. Bad frontmatter fails the build with the file name.
+- **About page:** edit `app/src/content/profile.ts`. Put the CV at `app/public/cv.pdf`.
 
 ## Adding a chapter or place
 

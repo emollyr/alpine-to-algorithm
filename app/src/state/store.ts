@@ -1,12 +1,21 @@
 import { create } from "zustand";
 
 interface StoryState {
-  /** Eased scroll position along the route: 0 = chapter 0, 1 = chapter 1, ... */
+  /**
+   * Eased scroll position along the route: 0 = chapter 0, 1 = chapter 1, ...
+   * Changes every animation frame: read it with useStory.subscribe and write
+   * to the DOM, or select something coarser (e.g. Math.round) to re-render.
+   */
   progress: number;
   setProgress: (t: number) => void;
+  /** Width (px) of the chapter panel covering the left of the map; 0 on phones */
+  panelInset: number;
+  setPanelInset: (px: number) => void;
 }
 
 export const useStory = create<StoryState>((set) => ({
   progress: 0,
   setProgress: (progress) => set({ progress }),
+  panelInset: 0,
+  setPanelInset: (panelInset) => set({ panelInset }),
 }));

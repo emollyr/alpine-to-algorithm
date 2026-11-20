@@ -4,6 +4,7 @@ import { chapters } from "@/content/chapters";
 import { cameraAt } from "@/lib/camera";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { useStory } from "@/state/store";
+import { nowChapter, scrollToRoute } from "@/story/track";
 
 const EASE = 0.12; // fraction of the remaining distance covered per frame
 
@@ -12,7 +13,7 @@ const EASE = 0.12; // fraction of the remaining distance covered per frame
  * marker spanning its dwell (reading) stretch of the scroll track. While the
  * middle of the viewport is inside chapter i's span, t = i and the camera rests;
  * between spans t runs from i to i + 1 and the camera flies with cameraAt(t).
- * The eased t is published as `progress` for the cards.
+ * The eased t is published as `progress` for the chapter panel and timeline.
  * Returns a function to call once the map has loaded so it snaps into place.
  */
 export function useScrollCamera(mapRef: RefObject<MapRef>) {
@@ -57,6 +58,8 @@ export function useScrollCamera(mapRef: RefObject<MapRef>) {
         zoom: cam.zoom,
         pitch: 0,
         bearing: 0,
+        // Centre places in the part of the map the chapter panel doesn't cover
+        padding: { left: useStory.getState().panelInset, top: 0, right: 0, bottom: 0 },
       });
     };
 
@@ -87,10 +90,17 @@ export function useScrollCamera(mapRef: RefObject<MapRef>) {
     };
 
     snapRef.current = snap;
+    // A fresh visit (no #chapter, nothing restored) opens on the chapter
+    // happening now rather than at the very beginning
+    if (!window.location.hash && window.scrollY === 0) scrollToRoute(nowChapter());
     snap();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    const unsubscribe = useStory.subscribe((s, prev) => {
+      if (s.panelInset !== prev.panelInset) apply();
+    });
     return () => {
+      unsubscribe();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);

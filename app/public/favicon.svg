@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Papercut mountain: terrain bands in the map's elevation colours, with a data path -->
+  <rect width="32" height="32" rx="7" fill="#172029"/>
+  <path d="M3 26 L12 13 L16 18 L21 9 L29 26 Z" fill="#33603a"/>
+  <path d="M8.5 26 L13.5 18.5 L16.5 22 L21 14 L26.5 26 Z" fill="#8db388"/>
+  <path d="M17.5 26 L21 19.5 L24 26 Z" fill="#e6dcc0"/>
+  <path d="M4 29 C10 27 14 30 20 28 S27 26 29 27" fill="none" stroke="#d4772e" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

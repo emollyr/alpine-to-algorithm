@@ -4,13 +4,28 @@ export interface CameraPreset {
   zoom: number;
 }
 
+/** In-site link, e.g. { label: "Course notes", to: "/notes" } */
+export interface Link {
+  label: string;
+  to: string;
+}
+
+/** ISO dates, "YYYY" or "YYYY-MM"; no `end` = ongoing */
+export interface DateRange {
+  start: string;
+  end?: string;
+}
+
 export interface Chapter {
+  /** Also the URL hash: /#salzburg */
   id: string;
   title: string;
   place: string;
-  /** Date or range label shown to the reader */
-  when?: string;
+  /** Shown in the chapter panel and under its stop on the timeline */
+  when: DateRange;
   body: string;
-  /** Where the camera rests while this chapter's card is centred on screen */
+  /** Extra links. Projects/notes/hikes that name this chapter are added automatically. */
+  links?: Link[];
+  /** Where the camera rests during this chapter */
   camera: CameraPreset;
 }

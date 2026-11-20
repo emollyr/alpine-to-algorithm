@@ -43,7 +43,7 @@ export function interpolateLngLat(a: LngLat, b: LngLat, f: number): LngLat {
 
 /**
  * Progress along a leg (0-1) -> how far the camera has travelled (0-1).
- * Reading pauses happen in the scroll layout (dwell at each stop, see Story),
+ * Reading pauses happen in the scroll layout (dwell at each stop, see story/track.ts),
  * so the camera only eases in/out over a short `hold` at each end.
  */
 export function travelWeight(f: number, hold = 0.05): number {
@@ -59,14 +59,6 @@ export function legLengths(cams: CameraPreset[]): number[] {
   return cams
     .slice(1)
     .map((c, i) => 1 + Math.log2(1 + distanceKm(cams[i].center, c.center) / 20));
-}
-
-/**
- * Opacity of chapter i's card at scroll position t: fully shown while the
- * camera rests on it, gone a short way into the next/previous leg.
- */
-export function cardOpacity(t: number, i: number, fade = 0.12): number {
-  return 1 - smoother(clamp(Math.abs(t - i) / fade, 0, 1));
 }
 
 /**
