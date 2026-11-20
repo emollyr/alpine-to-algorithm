@@ -14,21 +14,41 @@ describe("cameraAt", () => {
     });
   });
 
-  it("eases out of a stop (brief hold at the very start of a leg)", () => {
-    const a = cameraAt(0, cams);
-    expect(cameraAt(0.03, cams).zoom).toBeCloseTo(a.zoom, 6);
-    expect(cameraAt(0.2, cams).zoom).toBeLessThan(a.zoom);
+  it("zooms straight out over the start, without moving sideways", () => {
+    for (const t of [0.05, 0.15, 0.3]) {
+      const cam = cameraAt(t, cams);
+      expect(cam.center).toEqual(cams[0].center);
+    }
+    expect(cameraAt(0.15, cams).zoom).toBeLessThan(cams[0].zoom);
   });
 
-  it("zooms far out on the intercontinental leg", () => {
-    const mid = cameraAt(0.5, cams);
+  it("pans only once zoomed out, at a constant height", () => {
+    const zooms = [0.35, 0.5, 0.65].map((t) => cameraAt(t, cams).zoom);
+    zooms.forEach((z) => expect(z).toBeCloseTo(zooms[0], 6));
+    expect(cameraAt(0.5, cams).center).not.toEqual(cams[0].center);
+  });
+
+  it("zooms straight down onto the destination", () => {
+    for (const t of [0.7, 0.85, 0.95]) {
+      expect(cameraAt(t, cams).center).toEqual(cams[1].center);
+    }
+    expect(cameraAt(0.85, cams).zoom).toBeLessThan(cams[1].zoom);
+  });
+
+  it("pans at a regional scale on the intercontinental leg, not the whole world", () => {
+    // Cape Town -> Salzburg: zoomed out, but not so far that Mercator's
+    // stretching puts southern Africa and Europe in one frame
     expect(distanceKm(cams[0].center, cams[1].center)).toBeGreaterThan(8000);
-    expect(mid.zoom).toBeLessThan(3);
+    expect(cameraAt(0.5, cams).zoom).toBeCloseTo(4, 6);
   });
 
-  it("stays zoomed out until the destination is close", () => {
-    // t = 0.8 is still a few hundred km short of Salzburg
-    expect(cameraAt(0.8, cams).zoom).toBeLessThan(8);
+  it("caps the zoom-out on every long leg", () => {
+    // Salzburg -> Brittany (~1000 km) would fit at ~3.1, but stays at the cap
+    const mid = cameraAt(0.5, [
+      { center: [13.04, 47.8], zoom: 11.5 },
+      { center: [-2.76, 47.66], zoom: 11 },
+    ]);
+    expect(mid.zoom).toBeCloseTo(4, 6);
   });
 
   it("zooms out only a little on a short leg", () => {
@@ -37,7 +57,7 @@ describe("cameraAt", () => {
       { center: [13.04, 47.8], zoom: 11.5 },
       { center: [13.12, 47.68], zoom: 11.8 },
     ]);
-    expect(mid.zoom).toBeGreaterThan(10);
+    expect(mid.zoom).toBeGreaterThan(8);
   });
 
   it("clamps outside the range", () => {

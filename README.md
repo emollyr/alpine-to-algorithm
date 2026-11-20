@@ -29,8 +29,9 @@ See [ADR 0004](docs/adr/0004-site-structure.md) for routing, content and hosting
   4. OpenStreetMap sea, lakes and rivers
 - **The scroll** (`app/src/story/`, `app/src/map/useScrollCamera.ts`): an invisible track
   (`story/track.ts`) sets the page length. Each chapter has a reading stretch where the camera
-  rests. Between those, the camera flies along the great circle, zooming out for long
-  journeys (`app/src/lib/camera.ts`). Longer journeys get more scroll.
+  rests. Between those, each journey is three moves (`app/src/lib/camera.ts`): zoom straight
+  out over the start, pan across while zoomed out, then zoom straight down onto the
+  destination. Longer journeys get more scroll.
 - **Panel and timeline** (`story/ChapterPanel.tsx`, `story/Timeline.tsx`) follow the film by
   writing CSS variables from the store, so scrolling doesn't re-render React.
 - **Content** (`app/src/content/chapters.ts`): chapter text, dates, links and where the
