@@ -1,9 +1,52 @@
-import { profile } from "@/content/profile";
+import type { ReactNode } from "react";
+import { profile, type CvEntry } from "@/content/profile";
 import { Page } from "@/layout/Page";
 import { pages } from "@/routes";
 
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Dates on the left, details on the right (stacks on phones) */
+function Timeline({ entries }: { entries: CvEntry[] }) {
+  return (
+    <ol className="cv">
+      {entries.map((e) => (
+        <li key={`${e.when} ${e.title} ${e.org}`} className="cv-item">
+          <p className="cv-when">{e.when}</p>
+          <div>
+            <h3>{e.title}</h3>
+            <p className="cv-org">
+              {e.org} · {e.place}
+            </p>
+            <ul>
+              {e.points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function AboutPage() {
-  const { bio, linkedin, cvFile, cv, publications } = profile;
+  const { bio, linkedin, cvFile, experience, education, publications, awards, skills } =
+    profile;
   return (
     <Page {...pages.about}>
       <div className="prose">
@@ -31,35 +74,54 @@ export default function AboutPage() {
         </ul>
       )}
 
-      <section aria-labelledby="cv-heading">
-        <h2 id="cv-heading">CV</h2>
-        <dl className="cv">
-          {cv.map((item) => (
-            <div key={item.what} className="cv-item">
-              <dt>{item.when}</dt>
-              <dd>
-                <strong>{item.what}</strong>
-                <br />
-                {item.where}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <Section id="experience" title="Experience">
+        <Timeline entries={experience} />
+      </Section>
+
+      <Section id="education" title="Education">
+        <Timeline entries={education} />
+      </Section>
 
       {publications.length > 0 && (
-        <section aria-labelledby="pubs-heading">
-          <h2 id="pubs-heading">Publications</h2>
-          <ol className="entry-list">
+        <Section id="publications" title="Publications">
+          <ul className="entry-list">
             {publications.map((p) => (
-              <li key={p.citation} className="entry">
-                <p>{p.href ? <a href={p.href}>{p.citation}</a> : p.citation}</p>
-                <p className="entry-meta">My part: {p.role}</p>
+              <li key={p.title} className="entry">
+                <p>
+                  {p.href ? <a href={p.href}>“{p.title}”</a> : `“${p.title}”`}{" "}
+                  <cite>{p.venue}</cite> ({p.year})
+                </p>
+                <p className="entry-meta">{p.role}</p>
               </li>
             ))}
-          </ol>
-        </section>
+          </ul>
+        </Section>
       )}
+
+      <Section id="awards" title="Honours and awards">
+        <ul className="awards">
+          {awards.map((a) => (
+            <li key={a.title}>
+              <span>{a.title}</span> <span className="entry-meta">{a.year}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="skills" title="Skills">
+        <dl className="skills">
+          {skills.map((s) => (
+            <div key={s.area}>
+              <dt>{s.area}</dt>
+              <dd>{s.items.join(" · ")}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>Languages</dt>
+            <dd>{profile.languages.join(" · ")}</dd>
+          </div>
+        </dl>
+      </Section>
     </Page>
   );
 }

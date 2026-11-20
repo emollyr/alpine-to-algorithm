@@ -2,13 +2,13 @@ import { pages } from "@/routes";
 import type { Chapter } from "./types";
 
 // The camera travels from chapter to chapter in this order as the reader scrolls.
-// Placeholder copy and dates (TODO); coordinates are starting points to tune by eye.
+// Placeholder copy (TODO); dates from the CV; coordinates are starting points to tune by eye.
 export const chapters: Chapter[] = [
   {
     id: "cape-town",
     title: "Where it started",
     place: "Cape Town, South Africa",
-    when: { start: "2019", end: "2026-09" },
+    when: { start: "2020", end: "2026-08" },
     body: "Studies and early career. TODO: write this chapter.",
     // Between UCT (north) and Muizenberg (south), with False Bay in view
     camera: { center: [18.46, -34.03], zoom: 11 },
@@ -17,7 +17,7 @@ export const chapters: Chapter[] = [
     id: "salzburg",
     title: "Year one: Earth Observation & Geoinformatics",
     place: "Salzburg, Austria (PLUS)",
-    when: { start: "2026-10", end: "2027-07" },
+    when: { start: "2026-09", end: "2027-07" },
     body: "First year of the Copernicus Master in Digital Earth. TODO: courses and projects.",
     links: [
       { label: "Course notes", to: pages.notes.path },

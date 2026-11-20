@@ -202,23 +202,70 @@ a {
   background: var(--accent);
   color: var(--deep-sea);
 }
-.cv {
+.cv,
+.awards {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .cv-item {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  grid-template-columns: 10rem 1fr;
   gap: var(--space-2);
-  padding: var(--space-1) 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--glass-border);
 }
-.cv dt {
+.cv-when,
+.skills dt {
+  margin: 0;
+  padding-top: 0.2rem;
   font-family: var(--font-mono);
   font-size: 0.85rem;
   color: var(--text-muted);
-  padding-top: 0.15rem;
 }
-.cv dd {
+.cv h3 {
   margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.cv-org {
+  margin: 0.15rem 0 0;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.cv ul {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-muted);
+}
+.cv ul li + li {
+  margin-top: 0.25rem;
+}
+.awards li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--glass-border);
+}
+.awards .entry-meta {
+  white-space: nowrap;
+}
+.skills {
+  margin: 0;
+}
+.skills > div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--glass-border);
+}
+.skills dd {
+  margin: 0;
+}
+cite {
+  font-style: italic;
 }
 
 /* ---------- Journey: map, scroll track, chapter panel, timeline ---------- */
@@ -528,9 +575,10 @@ a {
     overflow: hidden;
     clip: rect(0 0 0 0);
   }
-  .cv-item {
+  .cv-item,
+  .skills > div {
     grid-template-columns: 1fr;
-    gap: 0;
+    gap: 0.25rem;
   }
 }
 
