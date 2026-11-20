@@ -1,26 +1,73 @@
 @import "./tokens.css";
 
-*, *::before, *::after { box-sizing: border-box; }
-html, body, #root { margin: 0; min-height: 100%; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
 body {
-  background: var(--band-0);
+  background: var(--deep-sea);
   color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.6;
 }
-code, pre { font-family: var(--font-mono); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+code,
+pre {
+  font-family: var(--font-mono);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 
-.map-layer { position: fixed; inset: 0; z-index: 0; }
-.story { position: relative; z-index: 1; }
+.map-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.story {
+  position: relative;
+  z-index: 1;
+}
 
+/* Invisible scroll track: gives the page its length; .step = one chapter's dwell span */
+.track {
+  position: relative;
+  pointer-events: none;
+}
 .step {
-  min-height: 100vh;
+  position: absolute;
+  left: 0;
+  right: 0;
+  scroll-margin-top: 15vh;
+}
+
+/* Cards are pinned over the map and fade in at their stop (opacity set from scroll) */
+.cards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.card-slot {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   padding: var(--space-3);
+  will-change: opacity, transform;
 }
-.step:nth-child(even) { justify-content: flex-end; }
+.card-slot--right {
+  justify-content: flex-end;
+}
+.card-slot[aria-hidden="false"] .card {
+  pointer-events: auto;
+}
 
 .card {
   max-width: 34rem;
@@ -30,15 +77,33 @@ code, pre { font-family: var(--font-mono); }
   border-radius: var(--radius);
   backdrop-filter: blur(10px);
 }
-.card h2 { margin: 0 0 var(--space-1); line-height: 1.2; }
-.card p { margin: 0; color: var(--text-muted); }
-.card .place { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); margin-bottom: var(--space-1); }
+.card h2 {
+  margin: 0 0 var(--space-1);
+  line-height: 1.2;
+}
+.card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.card .place {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin-bottom: var(--space-1);
+}
 
 @media (max-width: 640px) {
-  .step, .step:nth-child(even) { justify-content: center; align-items: flex-end; }
+  .card-slot,
+  .card-slot--right {
+    justify-content: center;
+    align-items: flex-end;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .card { backdrop-filter: none; background: #141a16; }
+  .card {
+    backdrop-filter: none;
+    background: #141a16;
+  }
 }
 
 /* Paper grain over the map: fine noise, multiplied into the colours */

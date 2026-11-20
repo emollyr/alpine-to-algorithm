@@ -1,20 +1,6 @@
-/* Design tokens. Elevation bands run valley -> summit. */
+/* Design tokens. Map colours live in map/elevation-ramp.json (MapLibre can't read CSS vars). */
 :root {
-  --band-0: #2a362c; /* valley forest */
-  --band-1: #4a5a3a; /* moss */
-  --band-2: #8a8a4a; /* olive */
-  --band-3: #c19a4b; /* warm ochre */
-  --band-4: #a65b3e; /* high alpine terracotta */
-  /* Elevation ramp (mirrors RAMP in map/layers.ts) */
-  --ramp-0: #1c3524;
-  --ramp-1: #2c5233;
-  --ramp-2: #4a7a47;
-  --ramp-3: #8db388;
-  --ramp-4: #e6dcc0; /* cream */
-  --ramp-5: #d9a45a;
-  --ramp-6: #d4772e;
-  --ramp-7: #8a4a2b;
-  --water: #2e3b48; /* deep slate */
+  --deep-sea: #172029; /* page behind the map; = first sea stop in elevation-ramp.json */
   --accent: #00f5d4; /* data paths, interactive elements */
 
   --text: #f2efe6;

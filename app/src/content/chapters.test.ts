@@ -7,12 +7,12 @@ describe("chapters", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("have valid camera values", () => {
+  it("have valid cameras", () => {
     for (const { camera: c, id } of chapters) {
       expect(Math.abs(c.center[0]), id).toBeLessThanOrEqual(180);
       expect(Math.abs(c.center[1]), id).toBeLessThanOrEqual(90);
-      expect(c.pitch, id).toBeGreaterThanOrEqual(0);
-      expect(c.pitch, id).toBeLessThanOrEqual(85);
+      expect(c.zoom, id).toBeGreaterThan(0);
+      expect(c.zoom, id).toBeLessThanOrEqual(18);
     }
   });
 });

@@ -1,11 +1,11 @@
 import { MapCanvas } from "@/map/MapCanvas";
-import { Scroller } from "@/story/Scroller";
+import { Story } from "@/story/Story";
 
 export default function App() {
   return (
     <>
       <MapCanvas />
-      <Scroller />
+      <Story />
     </>
   );
 }

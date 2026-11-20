@@ -1,10 +1,7 @@
+/** Map is always top-down (pitch 0, bearing 0), so a camera is just where + how close. */
 export interface CameraPreset {
   center: [lng: number, lat: number];
   zoom: number;
-  pitch: number;
-  bearing: number;
-  /** Flight duration in ms (ignored when reduced motion is on) */
-  duration?: number;
 }
 
 export interface Chapter {
@@ -14,7 +11,6 @@ export interface Chapter {
   /** Date or range label shown to the reader */
   when?: string;
   body: string;
+  /** Where the camera rests while this chapter's card is centred on screen */
   camera: CameraPreset;
-  /** IDs of map layers to show while this chapter is active (see map/layers.ts) */
-  layers?: string[];
 }

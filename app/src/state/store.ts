@@ -1,11 +1,12 @@
 import { create } from "zustand";
 
 interface StoryState {
-  activeIndex: number;
-  setActiveIndex: (i: number) => void;
+  /** Eased scroll position along the route: 0 = chapter 0, 1 = chapter 1, ... */
+  progress: number;
+  setProgress: (t: number) => void;
 }
 
 export const useStory = create<StoryState>((set) => ({
-  activeIndex: 0,
-  setActiveIndex: (activeIndex) => set({ activeIndex }),
+  progress: 0,
+  setProgress: (progress) => set({ progress }),
 }));

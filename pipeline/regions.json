@@ -1,0 +1,6 @@
+{
+  "_comment": "Detail regions. bbox = [min lon, min lat, max lon, max lat]; it must comfortably contain the chapter cameras' view (zoom ~11 on a wide screen is ~0.7 deg across). interval = metres between bands, chosen per terrain; sigma = smoothing in pixels (default 2; more for flat land, where trees and buildings in the surface model add noise). Used by dem_to_bands.py --region and build_water.py.",
+  "capetown": { "bbox": [18.0, -34.5, 19.1, -33.4], "interval": 50 },
+  "salzburg": { "bbox": [12.55, 47.45, 13.6, 48.1], "interval": 100 },
+  "brittany": { "bbox": [-3.45, 47.25, -2.05, 48.0], "interval": 20, "sigma": 5 }
+}

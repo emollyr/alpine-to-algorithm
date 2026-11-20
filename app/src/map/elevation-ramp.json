@@ -1,0 +1,21 @@
+{
+  "_comment": "Colour by absolute elevation in metres. The single source for the map (layers.ts) and pipeline/preview_bands.py. Sea and land ramps don't blend across the coastline. The last sea stop is also the colour of lakes, rivers and OSM sea; the first is the map background.",
+  "sea": [
+    [-5000, "#172029"],
+    [-3000, "#1c2732"],
+    [-1000, "#23303d"],
+    [-200, "#2c3c4c"]
+  ],
+  "land": [
+    [0, "#2a4a30"],
+    [40, "#33603a"],
+    [120, "#4a7a47"],
+    [300, "#6f9a63"],
+    [550, "#8db388"],
+    [850, "#c8cfa2"],
+    [1100, "#e6dcc0"],
+    [1600, "#d9a45a"],
+    [2300, "#d4772e"],
+    [3200, "#8a4a2b"]
+  ]
+}

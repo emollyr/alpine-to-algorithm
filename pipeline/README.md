@@ -1,9 +1,40 @@
 # Pipeline
 
-Offline data processing. Planned steps:
+Offline data processing. Everything the map shows is built here and written to
+`../app/public/data/`. Raw downloads go in `../data/raw/` and intermediates in
+`../data/processed/` (both gitignored).
 
-1. `dem_to_bands.py`: Copernicus DEM GLO-30 -> stepped elevation polygons (GeoJSON/PMTiles)
-2. `owntracks_ingest.py`: OwnTracks .rec/JSON -> sanitised GeoJSON (policy TBD)
-3. `build_tiles.sh`: tippecanoe / pmtiles packaging
+Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
+(e.g. PostGIS setting `PROJ_LIB`) from breaking rasterio.
 
-Raw inputs go in `../data/raw/` (gitignored). Outputs go in `../data/processed/`.
+## Outputs
+
+| File | Script | Source |
+|------|--------|--------|
+| `bands-<region>.geojson` | `uv run dem_to_bands.py --region <region>` | Copernicus DEM GLO-30 (streamed from AWS, no account) |
+| `world-bands.geojson` | `uv run world_bands.py` | NOAA ETOPO 2022 60″ (download once, see the script's docstring) |
+| `water.pmtiles` | `uv run build_water.py` | OpenStreetMap via the latest Protomaps build, cut with the `pmtiles` CLI |
+| `world-water.geojson` | `uv run build_water.py` | Natural Earth 1:50m rivers + lakes |
+
+Regions (bbox, band interval, smoothing) are listed in `regions.json`. After
+changing one, re-run `dem_to_bands.py --region <name>` and `build_water.py`.
+
+`build_water.py` needs the `pmtiles` CLI on PATH or in `../data/raw/tools/`
+(https://github.com/protomaps/go-pmtiles/releases). `--skip-extract` reuses the
+last extract in `../data/processed/`.
+
+## Checking by eye
+
+```bash
+uv run --group dev preview_bands.py ../app/public/data/bands-salzburg.geojson out.png
+uv run --group dev preview_bands.py ../app/public/data/bands-salzburg.geojson out.png --bbox 13.0 47.75 13.1 47.85
+```
+
+## Testing offline
+
+`uv run synthetic_dem.py --out fake.tif` makes a fake mountain DEM;
+`uv run dem_to_bands.py --dem fake.tif --out bands.geojson` turns it into bands.
+
+## Later
+
+- `owntracks_ingest.py`: OwnTracks .rec/JSON -> sanitised GeoJSON (policy TBD)

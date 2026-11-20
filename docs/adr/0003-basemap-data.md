@@ -1,0 +1,31 @@
+# 0003: Basemap data and the pinned "film" scroll
+
+Status: accepted
+
+## Data
+
+All map data is pre-built by `pipeline/` and served as static files from `app/public/data/`.
+
+- **Regional terrain:** Copernicus DEM GLO-30, cut into nested elevation bands per region
+  (`pipeline/regions.json`). Every region uses the same source, so they look consistent.
+- **World terrain for the flights:** NOAA ETOPO 2022 (60″, land + bathymetry), banded at fixed
+  levels. Regional bands fade in over it between zoom 6 and 7.5.
+- **Water:** OpenStreetMap water (sea, lakes, rivers, streams) from the Protomaps daily planet
+  build, extracted to the regions and filtered to the `water` layer → `water.pmtiles`, read
+  with HTTP range requests through the `pmtiles` protocol. Natural Earth rivers and lakes
+  cover the zoomed-out flight.
+- **Colour** is by absolute elevation (`LAND_RAMP` / `SEA_RAMP` in `app/src/map/layers.ts`),
+  so the world and regional layers match where they meet.
+- Band edges come from marching squares (contourpy), not pixel boundaries.
+
+Credits (shown in the map's ⓘ control): Copernicus DEM (DLR / Airbus, provided under
+COPERNICUS by the EU and ESA), NOAA NCEI ETOPO 2022, © OpenStreetMap contributors (ODbL),
+Natural Earth.
+
+## Scroll
+
+The map is pinned full-screen; the page is a tall invisible track the reader scrubs through.
+Each chapter has a dwell span (camera rests, card shown); between spans the camera flies
+(`cameraAt`). Leg scroll length grows with the log of distance (`legLengths`). Cards sit in a
+fixed layer and fade with distance from their stop (`cardOpacity`). The camera never zooms in
+so far that the leg's start or destination leaves the view.
