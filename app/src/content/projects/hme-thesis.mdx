@@ -1,0 +1,152 @@
+---
+title: A critical analysis of History Matching and Emulation
+date: 2024-10-22
+summary: Honours project calibrating a complex epidemiological model with History Matching and Emulation in R (hmer), and finding where the method breaks. First prize, SASA Honours Project Competition.
+tags: [calibration, emulation, Bayesian, R, epidemiology]
+chapter: cape-town
+---
+
+import { Figure } from "@/components/Figure";
+import explainer from "@/assets/projects/hme/hme-explainer.svg";
+import homogeneity from "@/assets/projects/hme/model-runs-homogeneity.png";
+import beforeAfterBla from "@/assets/projects/hme/bla-before-after.png";
+import poster from "@/assets/projects/hme/poster.jpg";
+import posterFull from "@/assets/projects/hme/poster-full.jpg";
+import posterPdf from "@/assets/projects/hme/poster.pdf?url";
+
+Joint honours project with Sian Wood, for the BSc Honours in Statistics and Data Science
+at the University of Cape Town (2024). Supervised by Sheetal Silal, Allan Clark and
+Jared Norman. The thesis won **first prize in the South African Statistical
+Association (SASA) Honours Project Competition**. Our poster on it won **second prize in
+the Young Statisticians Poster Competition** at the SASA conference.
+
+## Question
+
+Calibrating a model means finding input parameter values that make its output match
+what was observed. For a complex simulator, such as an epidemic model solved
+numerically, each run can take minutes to hours. Classical calibration needs a great
+many runs, so it quickly becomes infeasible.
+
+**History Matching and Emulation (HME)** reduces the number of runs needed. Instead of
+searching for the best inputs, it rules out inputs that *cannot plausibly* match the
+data, in a series of waves. The R package **hmer** (2022) makes HME much easier to
+apply. We asked how well HME, and hmer, hold up when the model is complex: what goes
+wrong, and why?
+
+## Method
+
+<Figure
+  src={explainer}
+  alt="Two panels showing one wave of history matching each on a toy model with one input. In wave 1, five model runs give a wide emulator uncertainty band and about a third of inputs stay non-implausible; in wave 2, four extra runs in that region narrow the band and only a small interval near the target remains"
+  width={725}
+  height={323}
+>
+  How history matching works, on a toy model with one input. An emulator (blue) is
+  fitted to a few model runs and predicts the output, with its uncertainty, everywhere
+  else. Inputs whose prediction is too far from the target are ruled out (grey). The
+  next wave runs the model only in the remaining region (green), so the emulator
+  sharpens there and the plausible region shrinks.
+</Figure>
+
+Each wave of HME has five steps:
+
+1. **Set up** the unknown input parameters, their ranges, and the target outputs, each
+   with an uncertainty band.
+2. **Run the model** on a space-filling sample of the inputs that are still plausible.
+3. **Build emulators**: cheap statistical approximations of each model output (a
+   regression surface plus a correlated residual), trained on most of the runs and
+   **validated** on the rest. From the second wave on, hmer **adjusts** the new
+   emulators using the previous ones, through *Bayesian linear analysis* (BLA).
+4. **Rule out inputs** whose *implausibility* is too high. Implausibility is the
+   distance between the target and the emulator's prediction, divided by the combined
+   uncertainty (emulator, observation and model discrepancy). The usual cut-off is 3.
+5. **Stop** when the plausible region can't be reduced further. Every input left gives
+   output that matches the targets.
+
+We applied this to an age-structured SEIR model of an infectious disease with
+vaccination, written as non-linear differential equations. It has four age groups of
+young children and a two-dose vaccine introduced in 2016. We calibrated two inputs:
+
+- **POAT**, the probability that an infected person gets treatment (0 to 1), and
+- **ACSF**, the annual contact scale factor, which sets how infectious the disease is
+  (0 to 1 000).
+
+The 64 targets were treatment counts per age group for each year from 2010 to 2022, and
+prevalence in 2012, 2017 and 2020. They came from one run of the model with added
+noise, each with a ±5% band. Because we knew the true inputs (POAT 0.70, ACSF 61), we
+could check every step of the method.
+
+## Results
+
+Our first attempts went well for a few waves, then failed: either every input was
+ruled out, or no emulator passed validation. We traced this to two causes.
+
+### Biased by homogeneity
+
+<Figure
+  src={homogeneity}
+  alt="Scatter plot of one model output against ACSF for 400 model runs, coloured by POAT. The output rises steeply only for ACSF below about 100 and is flat in ACSF above that; the true input is a highlighted point at ACSF 61 near the dashed target lines"
+  width={1000}
+  height={519}
+>
+  One of the 64 outputs across 400 model runs, coloured by POAT. The dashed lines are
+  the target band, and the true input set is outlined in black. The output is flat in
+  ACSF except at very low values, which is where the true value (61) lies. From our
+  poster.
+</Figure>
+
+Most outputs behave almost identically across the input space and only change at very
+low ACSF. Emulators trained on that behaviour were very confident, and wrong exactly
+where the true input lay, so the early waves ruled out the right answer.
+Leaving the most homogeneous outputs out of the early waves fixed this.
+
+### Bias carried forward by Bayesian linear analysis
+
+Later waves still did badly once the plausible region became small and irregular. The
+model behaviour there could be emulated well *on its own*. However, BLA builds each new
+emulator on top of the confident first-wave ones, whose predictions were far off in this
+region. The adjusted emulators carried that bias forward. They kept poor inputs and
+then failed validation, so the region could not shrink further.
+
+<Figure
+  src={beforeAfterBla}
+  alt="Two panels of standardised output values for the 64 targets across waves. With BLA, wave 2 outputs still spread well beyond the target ranges; without BLA, wave 3 outputs sit in a narrow band inside the targets"
+  width={1600}
+  height={388}
+>
+  Model outputs for the plausible inputs at each wave, for all 64 targets (standardised;
+  the grey vertical lines are the target ranges). (a) With BLA on the second wave, the
+  outputs still miss many targets. (b) Without it, the third wave matches them. From our
+  poster.
+</Figure>
+
+When we left out the BLA step, the emulators validated, the plausible region kept
+shrinking, and the final inputs reproduced the targets.
+
+We also ruled out other explanations. We added the true input to the initial design,
+raised and then gradually lowered the implausibility cut-off, increased the emulator
+complexity, and matched subsets of the targets. These did not solve the problem
+on their own, but they showed how the model and the method behave.
+
+## Conclusion
+
+HME can calibrate a complex model, and hmer makes it far more accessible. That
+accessibility is also the risk: the method can produce confident, wrong answers with
+little sign that anything is off. Many steps need the modeller's judgement, including
+the uncertainties, input ranges, cut-offs, which outputs to match, and whether new runs
+really cover the plausible space. Our main advice was: **understand your problem, and
+understand your method.** As far as we know, our critique of BLA over irregular regions
+had not been raised in earlier applications of HME.
+
+## Poster
+
+<Figure
+  src={poster}
+  alt="Conference poster titled A Calibration Conundrum: Our Critical Analysis of History Matching and Emulation with hmer, by Molly Ryan and Sian Wood"
+  width={1400}
+  height={1982}
+  zoom={{ src: posterFull, width: 3508, height: 4968 }}
+>
+  "A Calibration Conundrum", our poster for the SASA conference (second prize, Young
+  Statisticians Poster Competition). Click it to zoom and pan. <a href={posterPdf}>Download the poster (PDF, 1.7 MB)</a>.
+</Figure>
