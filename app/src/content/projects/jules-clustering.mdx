@@ -1,30 +1,133 @@
 ---
-title: Clustering land-surface behaviour with JULES
+title: Modelled groundwater trends in Southern Africa
 date: 2024-12-15
-summary: Spatial cluster and time series analysis of JULES land surface model output across Southern Africa, 1980–2014. Research assistantship at the African Climate Development Initiative, UCT.
-tags: [JULES, clustering, time series, R]
+summary: Time series modelling and clustering of JULES land surface model output across Southern Africa, 1980–2014. Research assistantship at the African Climate Development Initiative, UCT.
+tags: [JULES, time series, clustering, R]
 chapter: cape-town
 # links:
 #   - { label: Original slides, href: "https://docs.google.com/presentation/d/..." }
 ---
 
-{/* TODO: replace with the content from the Google Slides. Export the key figures
-    into src/assets/projects/jules/ and import them here, e.g.
-    import fig1 from "@/assets/projects/jules/clusters.png";
-    <img src={fig1} alt="..." width={1200} height={800} /> */}
+import { Figure, Timelapse } from "@/components/Figure";
+import soilMoisture from "@/assets/projects/jules/soil-moisture-annual.mp4";
+import soilMoisturePoster from "@/assets/projects/jules/soil-moisture-annual-poster.png";
+import runoff from "@/assets/projects/jules/subsurface-runoff-annual.mp4";
+import runoffPoster from "@/assets/projects/jules/subsurface-runoff-annual-poster.png";
+import soilMoistureFit from "@/assets/projects/jules/soil-moisture-harmonic.png";
+import runoffFit from "@/assets/projects/jules/runoff-harmonic.png";
+import clustersMap from "@/assets/projects/jules/clusters-map.png";
+import clustersSeries from "@/assets/projects/jules/clusters-series.png";
+import clustersMeans from "@/assets/projects/jules/clusters-means.png";
+
+With Tesfaye Gintamo, as a research assistant at the African Climate Development
+Initiative (ACDI), University of Cape Town, August to December 2024.
 
 ## Question
 
-TODO: What were you trying to find out?
+How has modelled groundwater changed across Southern Africa between 1980 and 2014?
+Are there regular cycles behind the year-to-year swings, and which regions behave
+alike?
+
+{/* TODO: refine in your own words, e.g. why this matters for water planning */}
 
 ## Data
 
-High-resolution spatial and temporal output from the JULES land surface model across Southern Africa, 1980–2014. TODO: which variables and runs?
+Gridded output from the JULES land surface model across Southern Africa and Madagascar,
+1980–2014, for two variables:
+
+- **Soil moisture content in the deepest soil layer (layer 4)**, in mm
+- **Subsurface runoff**, in mm s⁻¹: water draining out of the bottom of the soil
+  column
+
+<Timelapse
+  src={soilMoisture}
+  poster={soilMoisturePoster}
+  label="Animated map of annual soil moisture content across Southern Africa, 1980 to 2014"
+  width={1200}
+  height={800}
+>
+  Annual soil moisture content in layer 4, 1980–2014. Wetter in the north, along the
+  East African rift lakes and on Madagascar's east coast; driest across the interior
+  and west.
+</Timelapse>
+
+<Timelapse
+  src={runoff}
+  poster={runoffPoster}
+  label="Animated map of annual subsurface runoff across Southern Africa, 1980 to 2014"
+  width={1200}
+  height={800}
+>
+  Annual subsurface runoff, 1980–2014. Close to zero over most of the region, with
+  hotspots along the rift lakes and eastern Madagascar.
+</Timelapse>
 
 ## Method
 
-TODO: Features, clustering algorithm, and how you chose the number of clusters.
+**Time series models.** For each variable, averaged over the region, annual and
+monthly series were modelled with harmonic regression: sums of sine and cosine terms
+for candidate cycles (12 months and 6 months within the year; 12, 18 and 36 years
+across years). Autocorrelation in the residuals was then modelled with AR(1) errors
+for annual and AR(12) errors for monthly data. Peaks and troughs in each series were
+compared to see how the size and timing of the swings changed.
+
+**Clustering.** The annual soil moisture series of every grid cell were standardised
+and clustered into four groups, so that cells in the same cluster rise and fall
+together over the 35 years.
+
+{/* TODO: which clustering method and distance, and how you chose four clusters */}
 
 ## Results
 
-TODO: What did the clusters show?
+<Figure
+  src={soilMoistureFit}
+  alt="Line chart of annual soil moisture content, 1980 to 2014, observed against a fitted harmonic regression with a roughly 12-year cycle"
+  width={1338}
+  height={1332}
+>
+  Annual soil moisture: observed (black) against a harmonic regression with 12- and
+  36-year cycles (red). The fitted cycle peaks around 1988, 2000 and 2012.
+</Figure>
+
+<Figure
+  src={runoffFit}
+  alt="Line chart of annual subsurface runoff, 1980 to 2014, observed against a fitted harmonic regression that rises to a peak around 2000 and then falls"
+  width={1339}
+  height={1336}
+>
+  Annual subsurface runoff with 12-, 18- and 36-year cycles: a slow rise to a peak
+  around 2000, then a decline to the lowest values of the period by 2014.
+</Figure>
+
+<Figure
+  src={clustersMap}
+  alt="Map of Southern Africa and Madagascar coloured by four soil moisture clusters, forming large contiguous regions"
+  width={1770}
+  height={1068}
+>
+  The four soil moisture clusters on the map. Although the clustering only compared
+  how each cell's series changed over time, the clusters form large, contiguous
+  regions.
+</Figure>
+
+<Figure
+  src={clustersSeries}
+  alt="Four panels of standardised annual soil moisture series, one per cluster, 1980 to 2014"
+  width={1606}
+  height={1069}
+>
+  Standardised annual series of every grid cell, by cluster.
+</Figure>
+
+<Figure
+  src={clustersMeans}
+  alt="Line chart of mean annual soil moisture per cluster, 1980 to 2014"
+  width={1606}
+  height={1069}
+>
+  Mean soil moisture per cluster. Cluster 1 is the wettest throughout; cluster 4
+  declines slowly from about 1990; cluster 2 rises until the early 2000s; cluster 3,
+  the driest, has a sharp wet spell around 1997–2003.
+</Figure>
+
+{/* TODO: what you concluded, and anything you'd do differently */}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { projects } from "@/content/collections";
@@ -20,7 +20,8 @@ describe("routes", () => {
     async (path, title) => {
       renderAt(path);
       expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
-      expect(document.title).toContain(title);
+      // The title is set just after the page renders, so wait for it too
+      await waitFor(() => expect(document.title).toContain(title));
     },
   );
 

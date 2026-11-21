@@ -154,6 +154,22 @@ a {
   height: auto;
   border-radius: var(--radius);
 }
+/* Figures (Figure / Timelapse): charts were made on white, so they sit on a light card */
+.figure {
+  margin: var(--space-3) 0;
+}
+.figure :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: var(--radius);
+}
+.figure figcaption {
+  margin-top: var(--space-1);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
 .page section {
   margin-top: var(--space-4);
 }
