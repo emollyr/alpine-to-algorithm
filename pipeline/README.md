@@ -18,7 +18,8 @@ Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
 
 Project-page charts (SVG, in `../app/src/assets/projects/`) come from
 `uv run --group dev project_charts.py`: the seabird figures, re-drawn from published
-tables and from `../data/raw/SkuaData/SkuaDietSumm.csv`. Add `--preview DIR` to also
+tables and from `../data/raw/SkuaData/SkuaDietSumm.csv`, plus the toy HME explainer for
+the honours thesis page (no input data). Add `--preview DIR` to also
 write PNGs for checking by eye.
 
 Regions (bbox, band interval, smoothing) are listed in `regions.json`. After

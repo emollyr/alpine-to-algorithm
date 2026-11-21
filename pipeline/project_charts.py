@@ -1,4 +1,4 @@
-"""Charts for the seabird project pages, written as SVG into the app's assets.
+"""Charts for the project pages (seabirds, HME explainer), written as SVG into the app's assets.
 
     uv run --group dev project_charts.py
 
@@ -8,6 +8,9 @@
 - Skua-diet page: ../data/raw/SkuaData/SkuaDietSumm.csv (monthly diet
   proportions, Ryan 2023, Ostrich, Appendix 1). The PCA is on the covariance
   matrix (unscaled proportions), which reproduces the paper's 83.1% for PC1+PC2.
+
+- HME page: hme_explainer() is a toy one-input example of two history-matching
+  waves (Gaussian-process emulator, implausibility cut-off 3), not thesis data.
 
 Colours: categorical slots 1-3 of the dataviz reference palette (validated
 all-pairs for scatter), on the white figure background the site uses.
@@ -19,6 +22,7 @@ import logging
 from pathlib import Path
 
 import matplotlib
+import matplotlib.patches
 
 matplotlib.use("svg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -229,6 +233,78 @@ def skua_by_month() -> None:
     save(fig, "skua-diet", "main-petrels-by-month.svg")
 
 
+# --------------------------------------------------------------------- HME thesis
+
+def _toy_simulator(x):
+    return 1.5 + 4 * x + 0.8 * np.sin(9 * x)
+
+
+def _emulate(xt, yt, xs, ell=0.18, sd=1.5):
+    """Gaussian-process emulator (constant mean, squared-exponential kernel): mean and sd at xs."""
+    def k(a, b):
+        return sd**2 * np.exp(-((a[:, None] - b[None, :]) ** 2) / (2 * ell**2))
+
+    m = yt.mean()
+    K = k(xt, xt) + 1e-8 * np.eye(len(xt))
+    Ks = k(xs, xt)
+    mean = m + Ks @ np.linalg.solve(K, yt - m)
+    var = sd**2 - np.einsum("ij,ji->i", Ks, np.linalg.solve(K, Ks.T))
+    return mean, np.sqrt(np.clip(var, 0, None))
+
+
+def hme_explainer() -> None:
+    """Two waves of history matching on a one-input toy model."""
+    z, obs_sd, cutoff = 3.6, 0.08, 3
+    xs = np.linspace(0, 1, 600)
+    runs = [np.linspace(0.05, 0.95, 5)]
+
+    # Wave 2 runs go where wave 1 left the input non-implausible
+    mean, sd = _emulate(runs[0], _toy_simulator(runs[0]), xs)
+    ok = np.abs(z - mean) / np.sqrt(sd**2 + obs_sd**2) <= cutoff
+    new = xs[ok][np.linspace(0, ok.sum() - 1, 4).round().astype(int)]
+    runs.append(np.concatenate([runs[0], new]))
+
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+    for wave, (ax, xt) in enumerate(zip(axes, runs, strict=True), start=1):
+        yt = _toy_simulator(xt)
+        mean, sd = _emulate(xt, yt, xs)
+        imp = np.abs(z - mean) / np.sqrt(sd**2 + obs_sd**2)
+
+        ax.plot(xs, _toy_simulator(xs), color=INK_3, linewidth=1, linestyle=(0, (2, 2)),
+                label="Model (unknown between runs)")
+        ax.fill_between(xs, mean - 3 * sd, mean + 3 * sd, color=BLUE, alpha=0.18, linewidth=0,
+                        label="Emulator ± 3 sd")
+        ax.plot(xs, mean, color=BLUE, linewidth=2, label="Emulator mean")
+        ax.axhspan(z - 3 * obs_sd, z + 3 * obs_sd, color=INK, alpha=0.12, linewidth=0)
+        ax.axhline(z, color=INK, linewidth=1)
+        ax.text(0.01, z + 0.12, "Target", color=INK, fontsize=10)
+        ax.scatter(xt, yt, s=60, color=ORANGE, edgecolor="white", linewidth=2, zorder=3,
+                   label="Model runs")
+
+        # Implausibility strip along the bottom: neutral = ruled out, aqua = still plausible
+        strip_y = -0.55
+        for mask, color in ((imp > cutoff, NEUTRAL), (imp <= cutoff, AQUA)):
+            ax.fill_between(xs, strip_y - 0.18, strip_y + 0.18, where=mask, color=color,
+                            linewidth=0, step="mid")
+        share = (imp <= cutoff).mean()
+        ax.set_title(f"Wave {wave}: {len(xt)} runs, {share:.0%} of inputs still plausible",
+                     fontsize=11, color=INK, loc="left")
+        ax.set_xlim(0, 1)
+        ax.set_ylim(-0.9, 7)
+        ax.set_xlabel("Input parameter")
+        ax.set_xticks([0, 0.5, 1])
+        ax.set_yticks([])
+        ax.spines["left"].set_visible(False)
+    axes[0].set_ylabel("Model output")
+    handles, labels = axes[0].get_legend_handles_labels()
+    handles += [matplotlib.patches.Patch(color=NEUTRAL), matplotlib.patches.Patch(color=AQUA)]
+    labels += ["Implausible input", "Non-implausible input"]
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, labelcolor=INK_2,
+               bbox_to_anchor=(0.5, -0.14))
+    fig.tight_layout()
+    save(fig, "hme", "hme-explainer.svg")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--preview", type=Path, help="also write PNG previews to this folder")
@@ -237,3 +313,4 @@ if __name__ == "__main__":
     birds_aboard_by_species()
     skua_pca()
     skua_by_month()
+    hme_explainer()
