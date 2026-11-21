@@ -165,6 +165,29 @@ a {
   background: #fff;
   border-radius: var(--radius);
 }
+/* Figure with a zoom viewer: whole image is the button, with a small hint chip */
+.figure-zoom {
+  position: relative;
+  display: block;
+  cursor: zoom-in;
+  border-radius: var(--radius);
+}
+.figure-zoom-hint {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 0.8rem;
+  opacity: 0.85;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.figure-zoom:is(:hover, :focus-visible) .figure-zoom-hint {
+  opacity: 1;
+}
 .figure figcaption {
   margin-top: var(--space-1);
   font-size: 0.9rem;
