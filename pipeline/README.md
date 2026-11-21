@@ -16,6 +16,11 @@ Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
 | `water.pmtiles` | `uv run build_water.py` | OpenStreetMap via the latest Protomaps build, cut with the `pmtiles` CLI |
 | `world-water.geojson` | `uv run build_water.py` | Natural Earth 1:50m rivers + lakes |
 
+Project-page charts (SVG, in `../app/src/assets/projects/`) come from
+`uv run --group dev project_charts.py`: the seabird figures, re-drawn from published
+tables and from `../data/raw/SkuaData/SkuaDietSumm.csv`. Add `--preview DIR` to also
+write PNGs for checking by eye.
+
 Regions (bbox, band interval, smoothing) are listed in `regions.json`. After
 changing one, re-run `dem_to_bands.py --region <name>` and `build_water.py`.
 

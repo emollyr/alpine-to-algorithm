@@ -1,0 +1,239 @@
+"""Charts for the seabird project pages, written as SVG into the app's assets.
+
+    uv run --group dev project_charts.py
+
+- Light-pollution page: numbers transcribed from Ryan, Ryan & Glass (2021),
+  Ostrich, Tables 1-2 (https://doi.org/10.2989/00306525.2021.1984998). The
+  journal figures themselves are not reused.
+- Skua-diet page: ../data/raw/SkuaData/SkuaDietSumm.csv (monthly diet
+  proportions, Ryan 2023, Ostrich, Appendix 1). The PCA is on the covariance
+  matrix (unscaled proportions), which reproduces the paper's 83.1% for PC1+PC2.
+
+Colours: categorical slots 1-3 of the dataviz reference palette (validated
+all-pairs for scatter), on the white figure background the site uses.
+"""
+
+import argparse
+import csv
+import logging
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("svg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "app" / "src" / "assets" / "projects"
+SKUA_CSV = ROOT / "data" / "raw" / "SkuaData" / "SkuaDietSumm.csv"
+
+INK = "#0b0b0b"
+INK_2 = "#52514e"
+INK_3 = "#8a8984"
+GRID = "#e6e5e1"
+BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+NEUTRAL = "#b9b8b2"
+
+# Inter is the site font but is rarely installed; the SVG names it and the browser renders it
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+PREVIEW: Path | None = None  # --preview DIR also writes PNGs, for checking by eye
+
+plt.rcParams.update(
+    {
+        "svg.fonttype": "none",  # real text, rendered with the page's font
+        "font.family": ["Inter", "Segoe UI", "Arial", "DejaVu Sans", "sans-serif"],
+        "font.size": 11,
+        "text.color": INK,
+        "axes.labelcolor": INK_2,
+        "axes.edgecolor": GRID,
+        "axes.linewidth": 1,
+        "xtick.color": INK_2,
+        "ytick.color": INK_2,
+        "xtick.major.size": 0,
+        "ytick.major.size": 0,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "figure.facecolor": "white",
+        "savefig.facecolor": "white",
+        "svg.hashsalt": "project-charts",  # stable ids, so reruns give clean diffs
+    }
+)
+
+
+def save(fig, folder: str, name: str) -> None:
+    out = ASSETS / folder / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, bbox_inches="tight", pad_inches=0.2, metadata={"Date": None})
+    if PREVIEW:
+        PREVIEW.mkdir(parents=True, exist_ok=True)
+        fig.savefig(PREVIEW / out.with_suffix(".png").name, dpi=110, bbox_inches="tight", pad_inches=0.2)
+    plt.close(fig)
+    print("wrote", out.relative_to(ROOT))
+
+
+def hbars(ax, labels, values, colors):
+    y = np.arange(len(labels))[::-1]
+    ax.barh(y, values, height=0.62, color=colors, edgecolor="white", linewidth=2)
+    ax.set_yticks(y, labels)
+    ax.spines["left"].set_visible(False)
+    ax.grid(axis="x", color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+    return y
+
+
+# ---------------------------------------------------------------- light pollution
+
+def strike_rate_by_island() -> None:
+    # Table 1: fishing days and nights with strikes, 2013/14-2020/21
+    islands = ["Inaccessible", "Gough", "Nightingale", "Tristan"]
+    effort = [254, 363, 180, 87]
+    strikes = [60, 41, 17, 0]
+    rate = [s / e for s, e in zip(strikes, effort, strict=True)]
+
+    fig, ax = plt.subplots(figsize=(7.5, 3))
+    y = hbars(ax, islands, rate, BLUE)
+    for yi, r, s, e in zip(y, rate, strikes, effort, strict=True):
+        ax.text(r + 0.006, yi, f"{r:.0%}  ({s} of {e} nights)", va="center", color=INK_2, fontsize=10)
+    ax.set_xlim(0, 0.34)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+    ax.set_xlabel("Fishing nights with seabird strikes")
+    save(fig, "seabird-light-pollution", "strike-rate-by-island.svg")
+
+
+def birds_aboard_by_species() -> None:
+    # Table 2: birds coming aboard (all islands) and % of them that died
+    rows = [
+        ("Prions", 499, 6.4),
+        ("Fregetta storm petrels", 408, 3.7),
+        ("White-faced Storm Petrel", 221, 1.4),
+        ("Subantarctic Shearwater", 133, 5.3),
+        ("Soft-plumaged Petrel", 68, 0.0),
+        ("Common Diving Petrel", 18, 0.0),
+        ("Other petrels", 4, 0.0),
+        ("Unidentified petrels", 472, 2.8),
+    ]
+    labels = [r[0] for r in rows]
+    counts = [r[1] for r in rows]
+    colors = [BLUE] * (len(rows) - 1) + [NEUTRAL]
+
+    fig, ax = plt.subplots(figsize=(7.5, 3.9))
+    y = hbars(ax, labels, counts, colors)
+    for yi, n, died in zip(y, counts, (r[2] for r in rows), strict=True):
+        note = f"{n}" + (f"  ·  {died:g}% died" if died else "")
+        ax.text(n + 8, yi, note, va="center", color=INK_2, fontsize=10)
+    ax.set_xlim(0, 640)
+    ax.set_xlabel("Birds recorded coming aboard, 2013/14–2020/21")
+    save(fig, "seabird-light-pollution", "birds-aboard-by-species.svg")
+
+
+# ---------------------------------------------------------------------- skua diet
+
+MONTHS = ["Sept", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]
+SEASONS = [  # (label, months, colour)
+    ("Spring (Sep–Oct)", {"Sept", "Oct"}, BLUE),
+    ("Early summer (Nov–Dec)", {"Nov", "Dec"}, ORANGE),
+    ("Late summer (Jan–Mar)", {"Jan", "Feb", "Mar"}, AQUA),
+]
+SHORT = {
+    "Fregetta storm petrels": "Fregetta storm petrels",
+    "White-faced Storm Petrel": "White-faced Storm Petrel",
+    "Broad-billed Prions": "Broad-billed Prion",
+    "Great Shearwater": "Great Shearwater",
+    "Common Diving Petrel": "Common Diving Petrel",
+}
+
+
+def load_skua():
+    with SKUA_CSV.open(newline="") as f:
+        rows = list(csv.reader(f))
+    prey = [h.strip() for h in rows[0][3:]]
+    years = [int(r[1]) for r in rows[1:]]
+    months = [r[2].strip() for r in rows[1:]]
+    X = np.array([[float(v) for v in r[3:]] for r in rows[1:]])
+    return prey, years, months, X
+
+
+def skua_pca() -> None:
+    prey, _years, months, X = load_skua()
+    Xc = X - X.mean(axis=0)
+    U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
+    explained = s**2 / (s**2).sum()
+    scores = U[:, :2] * s[:2]
+    print(f"skua PCA: PC1 {explained[0]:.1%}, PC2 {explained[1]:.1%}, both {explained[:2].sum():.1%}")
+
+    fig, ax = plt.subplots(figsize=(7.5, 6))
+    ax.axhline(0, color=GRID, linewidth=1, zorder=0)
+    ax.axvline(0, color=GRID, linewidth=1, zorder=0)
+
+    # Loading arrows for the prey that drive the spread (the rest sit near the centre)
+    load = Vt[:2].T
+    scale = 0.9 * np.abs(scores).max() / np.abs(load).max()
+    for name, (lx, ly) in zip(prey, load, strict=True):
+        if np.hypot(lx, ly) < 0.25:
+            continue
+        ax.annotate(
+            "", xy=(lx * scale, ly * scale), xytext=(0, 0),
+            arrowprops={"arrowstyle": "-|>", "color": INK_3, "linewidth": 1.5, "shrinkA": 0, "shrinkB": 0},
+            zorder=1,
+        )
+        ha = "left" if lx >= 0 else "right"
+        ax.text(lx * scale * 1.06, ly * scale * 1.06, SHORT.get(name, name),
+                ha=ha, va="center", color=INK_2, fontsize=10)
+
+    for label, members, color in SEASONS:
+        idx = [i for i, m in enumerate(months) if m in members]
+        ax.scatter(scores[idx, 0], scores[idx, 1], s=70, color=color, edgecolor="white",
+                   linewidth=2, label=label, zorder=2)
+
+    ax.set_xlabel(f"PC1 ({explained[0]:.0%} of variation)")
+    ax.set_ylabel(f"PC2 ({explained[1]:.0%} of variation)")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for side in ("left", "bottom"):
+        ax.spines[side].set_visible(False)
+    lim = np.abs(scores).max() * 1.35
+    ax.set_xlim(-lim, lim)
+    ax.set_ylim(-lim * 0.85, lim * 0.85)
+    ax.set_aspect("equal")
+    ax.legend(frameon=False, loc="upper right", labelcolor=INK_2, handletextpad=0.3)
+    save(fig, "skua-diet", "diet-pca.svg")
+
+
+def skua_by_month() -> None:
+    prey, _years, months, X = load_skua()
+    species = ["White-faced Storm Petrel", "Broad-billed Prions", "Fregetta storm petrels"]
+    month_x = {m: i for i, m in enumerate(MONTHS)}
+    color_of = {m: c for _, ms, c in SEASONS for m in ms}
+
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.4), sharey=True)
+    for ax, sp in zip(axes, species, strict=True):
+        col = X[:, prey.index(sp)]
+        for m in MONTHS:
+            vals = col[[i for i, mm in enumerate(months) if mm == m]]
+            if len(vals) == 0:
+                continue
+            x = month_x[m]
+            jitter = np.linspace(-0.12, 0.12, len(vals)) if len(vals) > 1 else [0]
+            ax.scatter(x + np.asarray(jitter), vals, s=40, color=color_of[m], edgecolor="white",
+                       linewidth=1.5, zorder=2)
+            ax.plot([x - 0.3, x + 0.3], [np.median(vals)] * 2, color=INK, linewidth=2, zorder=3)
+        ax.set_title(SHORT[sp], fontsize=11, color=INK, loc="left")
+        ax.set_xticks(range(len(MONTHS)), [m[:3] for m in MONTHS])
+        ax.grid(axis="y", color=GRID, linewidth=1)
+        ax.set_axisbelow(True)
+        ax.spines["left"].set_visible(False)
+    axes[0].yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+    axes[0].set_ylabel("Share of prey items")
+    fig.tight_layout()
+    save(fig, "skua-diet", "main-petrels-by-month.svg")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--preview", type=Path, help="also write PNG previews to this folder")
+    PREVIEW = parser.parse_args().preview
+    strike_rate_by_island()
+    birds_aboard_by_species()
+    skua_pca()
+    skua_by_month()
