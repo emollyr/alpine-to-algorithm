@@ -1,0 +1,93 @@
+---
+title: Light pollution from ships and seabirds at Tristan da Cunha
+# TODO: exact publication date (published online ahead of print, 2021)
+date: 2021-10-01
+summary: Logistic regression of eight seasons of fishery observer records to find when and where petrels crash onto ships at night. Co-authored paper in Ostrich (2021).
+tags: [GLM, logistic regression, R, seabirds]
+chapter: cape-town
+links:
+  - { label: "Paper (Ostrich, 2021)", href: "https://doi.org/10.2989/00306525.2021.1984998" }
+---
+
+import { Figure } from "@/components/Figure";
+import strikeRate from "@/assets/projects/seabird-light-pollution/strike-rate-by-island.svg";
+import birdsAboard from "@/assets/projects/seabird-light-pollution/birds-aboard-by-species.svg";
+
+Co-authored with Peter Ryan (FitzPatrick Institute of African Ornithology, University
+of Cape Town) and James Glass (Tristan Fisheries Department). I did the statistical
+analysis.
+
+## Question
+
+The islands of Tristan da Cunha and Gough are home to millions of burrow-nesting
+petrels. They fly to and from their burrows only at night, and on dark, misty nights
+they become disoriented by artificial light and crash onto ships. The vessel fishing
+for rock lobster anchors close to the islands every night of the season. How often do
+these "night strikes" still happen, and when and where is the risk highest?
+
+## Data
+
+Independent fishery observers record every seabird that comes aboard the lobster
+vessel. We used their records from eight fishing seasons, 2013/14 to 2020/21: 884
+fishing days at four islands, with the number of birds aboard, their species and how
+many died.
+
+## Method
+
+The number of birds per event was extremely skewed: most strikes involved one to three
+birds, but seven nights accounted for 65% of all birds, and some nights were clearly
+under-reported. So instead of modelling counts, I modelled whether a strike happened
+on each fishing night, using **logistic regression** (a binomial GLM with a logit link)
+with island, fishing season and month as explanatory variables. Models with different
+combinations of these variables were compared with **AIC**, separately for all four
+islands and for the three uninhabited ones. Months with very few records were pooled
+with their neighbours (late August with September, May 2021 with April).
+
+## Results
+
+The best models kept all three variables: island, month and season.
+
+<Figure
+  src={strikeRate}
+  alt="Bar chart of the share of fishing nights with seabird strikes by island: Inaccessible 24%, Gough 11%, Nightingale 9%, Tristan 0%"
+  width={508}
+  height={224}
+>
+  Share of fishing nights with at least one seabird strike, by island. Re-drawn from
+  Ryan, Ryan & Glass (2021), Table 1.
+</Figure>
+
+- Strikes happened on **13% of fishing nights**, all at the three uninhabited islands.
+  At Inaccessible the rate was about twice that at Nightingale or Gough; the ship often
+  shelters there in bad weather, which is also when strikes are most likely.
+- Strikes were **least likely in late summer** (February to March) and **most likely
+  in autumn** (April to May), when many chicks fledge. Fledglings are especially easily
+  disoriented by lights.
+- Apart from the 2020/21 season, disrupted when the fishing vessel sank, there was **no
+  trend across seasons**: the impact has stayed at the same, much reduced, level since
+  lighting rules were introduced.
+
+<Figure
+  src={birdsAboard}
+  alt="Bar chart of birds recorded coming aboard by species: prions 499, Fregetta storm petrels 408, unidentified petrels 472, White-faced Storm Petrel 221, Subantarctic Shearwater 133, and fewer of other species"
+  width={573}
+  height={274}
+>
+  Birds recorded coming aboard, by species, with the share that died. Re-drawn from
+  Ryan, Ryan & Glass (2021), Table 2.
+</Figure>
+
+In total 1 823 birds came aboard and at least 70 died, mostly prions and storm petrels.
+These are minimum numbers: on one night when Peter Ryan was on board, he counted 124
+birds where the log recorded seven.
+
+## Why it matters
+
+Losses are small compared with the islands' huge petrel populations, but they can be
+avoided. The paper recommends that all ships near seabird islands black out every
+light that is not essential, especially on calm, overcast nights, and that work needing
+deck lights be scheduled for clear or moonlit nights.
+
+**Reference.** Ryan PG, Ryan EM, Glass JP (2021). Dazzled by the light: the impact of
+light pollution from ships on seabirds at Tristan da Cunha. *Ostrich* 92(3).
+https://doi.org/10.2989/00306525.2021.1984998

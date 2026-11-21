@@ -1,0 +1,84 @@
+---
+title: What Brown Skuas eat on Inaccessible Island
+date: 2023-08-05
+summary: Principal component analysis of four decades of skua diet samples, used to track hard-to-count burrowing petrels. Data exploration for a 2023 paper in Ostrich.
+tags: [PCA, biplot, R, seabirds]
+chapter: cape-town
+links:
+  - { label: "Paper (Ostrich, 2023)", href: "https://doi.org/10.2989/00306525.2023.2269479" }
+---
+
+import { Figure } from "@/components/Figure";
+import dietPca from "@/assets/projects/skua-diet/diet-pca.svg";
+import byMonth from "@/assets/projects/skua-diet/main-petrels-by-month.svg";
+
+Data exploration for Peter Ryan's paper on long-term changes in Brown Skua diet
+(FitzPatrick Institute of African Ornithology, University of Cape Town, 2023). I am
+acknowledged in the paper for helping to explore the data.
+
+## Question
+
+Burrow-nesting petrels are among the hardest seabirds to monitor: they nest
+underground and only come ashore at night. Brown Skuas hunt them, so the remains in skua
+pellets give an indirect record of which petrels are around. On Inaccessible Island,
+Tristan da Cunha, pellets have been collected at the same skua roost since 1982. Has the
+skuas' diet, and by extension the petrel community, changed over four decades?
+
+## Data
+
+8 380 prey items identified from regurgitated pellets and prey remains, grouped into
+25 monthly samples between 1982 and 2018. For each sample I used the proportion of nine
+prey groups: the five main petrels (Fregetta storm petrels, White-faced Storm Petrels,
+Broad-billed Prions, Great Shearwaters, Common Diving Petrels), other seabirds, land
+birds, mammals and other prey.
+
+## Method
+
+The challenge is that sampling was uneven. Early years covered the whole summer, but
+recent visits were mostly in spring. A change between decades could therefore just be a
+change in season.
+
+- **Boxplots by month and by decade** for each prey group, to separate the seasonal
+  pattern from any long-term one.
+- **Principal component analysis** of the nine proportions, drawn as a biplot (using
+  Sugnet Lubbe's biplot functions in R, after Gower and Hand), to see whether samples
+  group by season or by year. The proportions were kept unscaled, so the most common
+  prey carry the most weight.
+
+## Results
+
+<Figure
+  src={dietPca}
+  alt="PCA biplot of 25 skua diet samples coloured by season. Spring samples lie towards the White-faced Storm Petrel arrow, early summer towards Broad-billed Prion, late summer towards Fregetta storm petrels"
+  width={475}
+  height={376}
+>
+  PCA of the 25 monthly diet samples, coloured by season. The first two components
+  explain 83% of the variation. Samples group by season, not by year, and arrows show
+  the prey behind each direction. Re-drawn from the summary data.
+</Figure>
+
+The first two components explain 83% of the variation, and samples group by **season,
+not year**. The three most common petrels drive this: White-faced Storm Petrels dominate
+the diet in spring, Broad-billed Prions in November, and Fregetta storm petrels later
+in summer. This follows when each species is most active at its colonies.
+
+<Figure
+  src={byMonth}
+  alt="Three panels of the monthly share of White-faced Storm Petrels, Broad-billed Prions and Fregetta storm petrels in skua diet, September to March"
+  width={725}
+  height={250}
+>
+  Share of the three main petrels in each monthly sample (dots), with the median per
+  month (black line). Colours match the seasons in the PCA.
+</Figure>
+
+Once the season is accounted for, the diet has changed little over the four decades.
+The exceptions in the paper: fur seals (scavenged) and Great Shearwaters became more
+common, in line with their growing populations on the island, while Common Diving
+Petrels and Subantarctic Shearwaters may have declined. The overall stability suggests
+the island's petrel community is still healthy.
+
+**Reference.** Ryan PG (2023). Long-term changes in petrel populations on Inaccessible
+Island, Tristan da Cunha, inferred from Brown Skua diet. *Ostrich*.
+https://doi.org/10.2989/00306525.2023.2269479
