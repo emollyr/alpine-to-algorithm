@@ -1,4 +1,4 @@
-# Alpine to Algorithm
+# Molly Ryan: ePortfolio
 
 An interactive, scrollytelling ePortfolio for the Copernicus Master in Digital Earth
 (GeoData Science & AI4EO): Cape Town → Salzburg → Brittany.

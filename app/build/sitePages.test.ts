@@ -9,7 +9,7 @@ const meta = { path: "/about", title: "About", description: 'CV & "pubs"' };
 describe("renderHead", () => {
   it("replaces the title and description in index.html", () => {
     const html = renderHead(template, meta);
-    expect(html).toContain("<title>About · Alpine to Algorithm</title>");
+    expect(html).toContain("<title>About · Molly Ryan</title>");
     expect(html.match(/name="description"/g)).toHaveLength(1);
     expect(html).toContain('content="CV &amp; &quot;pubs&quot;"');
   });

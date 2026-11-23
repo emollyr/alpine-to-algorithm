@@ -11,7 +11,7 @@ export interface PageMeta {
   nav?: string;
 }
 
-export const SITE_NAME = "Alpine to Algorithm";
+export const SITE_NAME = "Molly Ryan";
 
 export const pages = {
   journey: {
@@ -54,7 +54,7 @@ export const pages = {
 
 export const navPages: PageMeta[] = Object.values(pages).filter((p) => "nav" in p);
 
-/** Browser tab / share title: "Projects · Alpine to Algorithm" */
+/** Browser tab / share title: "Projects · Molly Ryan" */
 export const documentTitle = (title: string) =>
   title === SITE_NAME ? SITE_NAME : `${title} · ${SITE_NAME}`;
 
