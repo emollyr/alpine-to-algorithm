@@ -57,6 +57,8 @@ def main():
     _, ax = plt.subplots(figsize=(9, 9))
     ax.set_facecolor(colour(-1e9, ramps))
     for feat in fc["features"]:
+        if feat["properties"].get("edge"):  # outline lines; the polygons carry the shape
+            continue
         g = shape(feat["geometry"])
         fill = colour(feat["properties"]["elev"], ramps)
         for poly in getattr(g, "geoms", [g]):

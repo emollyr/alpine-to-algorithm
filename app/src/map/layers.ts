@@ -82,6 +82,14 @@ export const worldBandLayers: LayerProps[] = [
 ];
 
 /**
+ * dem_to_bands.py writes each band twice: the polygon (fill) and its outline as a
+ * line with `edge: true`, minus the stretch along the region's cut edge. Drawing
+ * the edge and shadow from those lines avoids a dark border round the region.
+ */
+const isEdge: ExpressionSpecification = ["==", ["get", "edge"], true];
+const isBand: ExpressionSpecification = ["!=", ["get", "edge"], true];
+
+/**
  * Papercut stack for a region. Features are nested (each = area at or above a
  * threshold), so painting them in order with an edge + offset shadow reads as cut paper.
  * Ids are prefixed with the region id when rendered.
@@ -90,6 +98,7 @@ export const bandLayers: LayerProps[] = [
   {
     id: "bands-fill",
     type: "fill",
+    filter: isBand,
     paint: {
       "fill-color": colorByElev,
       "fill-opacity": fadeIn(),
@@ -100,6 +109,7 @@ export const bandLayers: LayerProps[] = [
     // soft drop shadow, offset down-right like light from the top-left
     id: "bands-shadow",
     type: "line",
+    filter: isEdge,
     paint: {
       "line-color": "rgba(0,0,0,0.35)",
       "line-width": 2.5,
@@ -112,6 +122,7 @@ export const bandLayers: LayerProps[] = [
   {
     id: "bands-edge",
     type: "line",
+    filter: isEdge,
     paint: {
       "line-color": "rgba(20,35,25,0.55)",
       "line-width": 0.6,

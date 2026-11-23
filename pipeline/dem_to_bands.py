@@ -5,6 +5,10 @@ like cut sheets of paper. Edges come from marching squares (sub-pixel), so they
 are smooth rather than following pixel boundaries.
 Properties: elev (m), t (0-1 within this DEM's range), kind ("land"|"sea").
 
+Each band's outline is also written as a line feature (property edge: true),
+minus the stretch along the DEM's cut edge, so the map can draw the papercut
+edge and shadow without a dark border round the whole region.
+
 Usage:
   # A region from regions.json, Copernicus DEM GLO-30 (needs internet, no account)
   uv run dem_to_bands.py --region salzburg
@@ -14,6 +18,9 @@ Usage:
 
   # Or a local GeoTIFF
   uv run dem_to_bands.py --dem my_dem.tif --interval 60 --out bands.geojson
+
+  # Rebuild only the edge lines of an existing region file (no download)
+  uv run dem_to_bands.py --region salzburg --refresh-edges
 """
 
 from __future__ import annotations
@@ -31,7 +38,7 @@ import numpy as np
 import rasterio
 from scipy.ndimage import gaussian_filter
 from shapely import set_precision
-from shapely.geometry import MultiPolygon, Polygon, mapping
+from shapely.geometry import MultiPolygon, Polygon, box, mapping, shape
 from shapely.ops import unary_union
 
 HERE = Path(__file__).parent
@@ -40,6 +47,9 @@ COPERNICUS_BASE = "https://copernicus-dem-30m.s3.amazonaws.com"
 DEFAULT_INTERVAL = 50.0  # metres between bands
 DEFAULT_SIGMA = 2.0  # gaussian smoothing, pixels
 DEFAULT_SIMPLIFY = 0.0002  # degrees (~20 m)
+# Outline within this distance of the DEM's cut edge is dropped (degrees; ~3 GLO-30
+# pixels, enough to cover the half-pixel inset of the contours plus simplification)
+EDGE_PAD = 0.001
 
 
 def load_regions() -> dict[str, dict]:
@@ -156,6 +166,29 @@ def build_bands(
     return {"type": "FeatureCollection", "features": features}
 
 
+def with_edges(fc, bounds, pad, precision=1e-6):
+    """Add each band's outline as a line feature (edge: true), minus the part that
+    runs along the DEM's cut edge (`bounds` grown by `pad`). Old edge lines in `fc`
+    are replaced, so this can be rerun on an existing file."""
+    cut = box(*bounds).exterior.buffer(pad)
+    bands = [f for f in fc["features"] if not f["properties"].get("edge")]
+    edges = []
+    for f in bands:
+        line = set_precision(shape(f["geometry"]).boundary.difference(cut), precision)
+        if line.is_empty:
+            continue
+        edges.append({"type": "Feature", "properties": {**f["properties"], "edge": True}, "geometry": mapping(line)})
+    return {"type": "FeatureCollection", "features": bands + edges}
+
+
+def grid_bounds(transform, shape_):
+    """lon/lat extent of the DEM grid (outer pixel edges)."""
+    rows, cols = shape_
+    xs = (transform.c, transform.c + transform.a * cols)
+    ys = (transform.f, transform.f + transform.e * rows)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def interval_levels(dem, interval, min_elev=None):
     """Every multiple of `interval` within the valid elevation range."""
     vals = dem[valid_mask(dem, min_elev)]
@@ -166,7 +199,8 @@ def interval_levels(dem, interval, min_elev=None):
 def write_fc(fc, out: Path):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(fc, separators=(",", ":")))
-    print(f"{len(fc['features'])} bands -> {out} ({out.stat().st_size / 1024:.0f} kB)")
+    n_edges = sum(1 for f in fc["features"] if f["properties"].get("edge"))
+    print(f"{len(fc['features']) - n_edges} bands + {n_edges} edge lines -> {out} ({out.stat().st_size / 1024:.0f} kB)")
 
 
 def main():
@@ -194,6 +228,11 @@ def main():
     )
     p.add_argument("--simplify", type=float, default=DEFAULT_SIMPLIFY, help="degrees")
     p.add_argument("--out", help="default for --region: app/public/data/bands-<region>.geojson")
+    p.add_argument(
+        "--refresh-edges",
+        action="store_true",
+        help="with --region: rebuild only the edge lines of the existing file (no download)",
+    )
     a = p.parse_args()
 
     region: dict = {}
@@ -202,6 +241,11 @@ def main():
         if a.region not in regions:
             p.error(f"unknown region; choose from {', '.join(regions)}")
         region = regions[a.region]
+        if a.refresh_edges:
+            out = Path(a.out) if a.out else APP_DATA / f"bands-{a.region}.geojson"
+            fc = json.loads(out.read_text())
+            write_fc(with_edges(fc, tuple(region["bbox"]), EDGE_PAD, max(a.simplify / 10, 1e-6)), out)
+            return
         dem, transform = fetch_dem(tuple(region["bbox"]))
         out = Path(a.out) if a.out else APP_DATA / f"bands-{a.region}.geojson"
     else:
@@ -218,6 +262,7 @@ def main():
     fc = build_bands(
         dem, transform, levels, sigma, a.simplify, min_area=(pixel * 4) ** 2, min_elev=a.min_elev
     )
+    fc = with_edges(fc, grid_bounds(transform, dem.shape), EDGE_PAD, max(a.simplify / 10, 1e-6))
     write_fc(fc, out)
 
 

@@ -31,6 +31,12 @@ cycles and cluster summaries without writing any files.
 Regions (bbox, band interval, smoothing) are listed in `regions.json`. After
 changing one, re-run `dem_to_bands.py --region <name>` and `build_water.py`.
 
+Band files hold each band twice: the polygon (the map's fill) and its outline as a
+line (`edge: true`, the map's papercut edge and shadow), minus the stretch along the
+region's cut edge, so no dark border is drawn round the region.
+`dem_to_bands.py --region <name> --refresh-edges` rebuilds just the lines from the
+existing file, without downloading the DEM again.
+
 `build_water.py` needs the `pmtiles` CLI on PATH or in `../data/raw/tools/`
 (https://github.com/protomaps/go-pmtiles/releases). `--skip-extract` reuses the
 last extract in `../data/processed/`.
