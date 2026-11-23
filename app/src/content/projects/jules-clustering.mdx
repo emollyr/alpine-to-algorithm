@@ -1,7 +1,7 @@
 ---
 title: Modelled groundwater trends in Southern Africa
-date: 2024-12-15
-summary: Time series modelling and clustering of JULES land surface model output across Southern Africa, 1980–2014. Research assistantship at the African Climate Development Initiative, UCT.
+date: 2024-12-01
+summary: Time series modelling and clustering of JULES land surface model output across Southern Africa, 1979–2014. Research assistantship at the African Climate Development Initiative, UCT.
 tags: [JULES, time series, clustering, R]
 chapter: cape-town
 # links:
@@ -22,30 +22,30 @@ import troughToPeak from "@/assets/projects/jules/soil-moisture-trough-to-peak.p
 import runoffClustersMap from "@/assets/projects/jules/runoff-clusters-map.png";
 import runoffClustersMeans from "@/assets/projects/jules/runoff-clusters-means.png";
 
-With Tesfaye Gintamo, as a research assistant at the African Climate Development
-Initiative (ACDI), University of Cape Town, August to December 2024.
+With Tesfaye Gintamo, August to December 2024.
+
+Fresh off my Honour's course in Applied Spatial Data Analytics, this project is my first time applying time series analysis and machine learning techniques to spatial data. This work was done under the African Climate and Development Initiative (ACDI), an interdisciplinary institude at the University of Cape Town that works to supporting climate resilient development across Africa.
 
 ## Question
 
-How has modelled groundwater changed across Southern Africa between 1980 and 2014?
-Are there regular cycles behind the year-to-year swings, and which regions behave
-alike?
-
-{/* TODO: refine in your own words, e.g. why this matters for water planning */}
+How has modelled groundwater changed across Southern Africa and Madagascar between 1979 and 2014?
 
 ## Data
 
-Gridded output from the JULES land surface model across Southern Africa and Madagascar,
-1980–2014, for two variables:
+Gridded output from the JULES land surface model, with vegetation parameters tweaked to match the Southern African context. The model was run across Southern Africa and Madagascar from 1979–2014, for two variables:
 
 - **Soil moisture content in the deepest soil layer (layer 4)**, in mm
 - **Subsurface runoff**, in mm s⁻¹: water draining out of the bottom of the soil
-  column
+  column. The figures show it in mm per year, which gives readable numbers.
+
+JULES stamps each period with the date at its *end*, so the annual value dated
+1 January 1980 is the average for 1979. My original figures used the stamped dates,
+which put every year one year late. The figures here are corrected.
 
 The model output came as NetCDF files. I read them into R with `tidync` and turned
 each variable into a long data frame (one row per grid cell and time step), which is
 easier to model and plot than the gridded arrays. I also exported GeoTIFFs for use in
-GIS software.
+ArcGIS Pro by Tesfaye Gintamo.
 
 <Timelapse
   src={soilMoisture}
@@ -54,7 +54,7 @@ GIS software.
   width={1200}
   height={800}
 >
-  Annual soil moisture content in layer 4, 1980–2014. Wetter in the north, along the
+  Figure 1: Mean annual soil moisture content in layer 4, 1979–2014. Wetter in the north, along the
   East African rift lakes and on Madagascar's east coast; driest across the interior
   and west.
 </Timelapse>
@@ -66,13 +66,15 @@ GIS software.
   width={1200}
   height={800}
 >
-  Annual subsurface runoff, 1980–2014. Close to zero over most of the region, with
+  Figure 2: Mean annual subsurface runoff, 1979–2014. Close to zero over most of the region, with
   hotspots along the rift lakes and eastern Madagascar.
 </Timelapse>
 
 ## Method
 
-**Time series models.** For each variable, averaged over the region, annual and
+#### Time series models
+
+For each variable, averaged over the region, annual and
 monthly series were modelled with harmonic regression: sums of sine and cosine terms
 for repeating cycles. Rather than assume the cycle lengths, I took them from the
 periodogram, keeping the strongest frequencies: 12 months and 6 months within the
@@ -83,115 +85,128 @@ showed no autocorrelation, so the harmonic regression alone was kept. Peaks and
 troughs in each series were then compared to see how the size and timing of the
 swings changed.
 
-**Clustering.** A regional average hides the fact that different areas have their own
+#### Clustering
+
+A regional average hides the fact that different areas have their own
 wet and dry periods. To find areas that behave alike, I grouped every grid cell's
-annual series with k-means clustering (`widyr::widely_kmeans`, Euclidean distance
-across the 35 years, fixed random seed). Clustering the raw values only separated wet
-cells from dry ones, so I standardised each cell's series first (subtracting its mean
-and dividing by its standard deviation). Cells then group by the *shape* of their
-change over time, whatever their overall wetness. I tried several numbers of clusters
-and the results were stable: more clusters mostly split existing ones further. I kept
-four so the maps stay readable.
+annual series with k-means clustering (Euclidean distance across the 36 years).
+Clustering the raw values only separated wet cells from dry ones, so I standardised
+each cell's series first (subtracting its mean and dividing by its standard
+deviation). Cells then group by the *shape* of their change over time, whatever their
+overall wetness. I kept four clusters so the maps stay readable; more clusters mostly
+split existing ones further.
+
+Re-running the clustering with 25 random starts instead of one showed that the soil
+moisture clusters are stable: the same cells end up together every time. The
+subsurface runoff clusters are not. Two different four-cluster solutions fit almost
+equally well (less than 1% apart) but group the cells quite differently, so the runoff
+regions below should be read as one plausible split, not a firm result. The figures
+show the better-fitting solution, which differs from the one in my 2024 slides.
 
 ## Results
 
 <Figure
   src={soilMoistureFit}
-  alt="Line chart of annual soil moisture content, 1980 to 2014, observed against a fitted harmonic regression with a roughly 12-year cycle"
-  width={1338}
-  height={1332}
+  alt="Line chart of regional mean annual soil moisture, 1979 to 2014, with a fitted 12-year cycle peaking in 1987, 1999 and 2011"
+  width={1600}
+  height={1000}
 >
-  Annual soil moisture: observed (black) against a harmonic regression with 12- and
-  36-year cycles (red). The fitted cycle peaks around 1988, 2000 and 2012.
+  Figure 3: Annual soil moisture: model output (black) against a harmonic regression with a
+  12-year cycle (red). The cycle peaks in 1987, 1999 and 2011, with troughs in 1981,
+  1993 and 2005. The wet years around 1998–2001 are well above the cycle.
 </Figure>
 
 <Figure
   src={troughToPeak}
-  alt="Three maps of Southern Africa showing the change in soil moisture between successive troughs and peaks of the 12-year cycle"
-  width={2048}
-  height={615}
+  alt="Three maps of Southern Africa showing the change in soil moisture from each trough of the 12-year cycle to the next peak: 1981 to 1987, 1993 to 1999 and 2005 to 2011, on one brown-to-teal scale centred on zero"
+  width={2400}
+  height={919}
 >
-  Change in soil moisture from each trough of the 12-year cycle to the following peak.
-  Darker areas got wetter. The swings are concentrated in the wet north and along the
-  east coast, so these areas drive the regional average; much of the dry interior
-  barely changes. Note: the 2006 to 2012 panel was calculated the other way round
-  (2006 minus 2012), so its colours are reversed.
+  Figure 4: Change in soil moisture from each trough of the 12-year cycle to the following peak
+  (peak minus trough). Blue-green got wetter and brown got drier, on one shared scale
+  (capped at ±270 mm; about 1% of cells go beyond it). The swings are concentrated in
+  the north, along the east coast and on Madagascar, so these areas drive the regional
+  average. Much of the dry interior and south-west barely changes. The largest change
+  is the wetting of Mozambique and the east coast from 1993 to 1999.
 </Figure>
 
 <Figure
   src={runoffFit}
-  alt="Line chart of annual subsurface runoff, 1980 to 2014, observed against a fitted harmonic regression that rises to a peak around 2000 and then falls"
-  width={1339}
-  height={1336}
+  alt="Line chart of regional mean annual subsurface runoff, 1979 to 2014, with a fitted 36-year cycle that rises to a peak around 2000 and then falls"
+  width={1600}
+  height={1000}
 >
-  Annual subsurface runoff with 12-, 18- and 36-year cycles: a slow rise to a peak
-  around 2000, then a decline to the lowest values of the period by 2014.
+  Figure 5: Annual subsurface runoff with a 36-year cycle (red): a slow rise to a peak around
+  2000, then a decline to the lowest values of the period in 2013–2014.
 </Figure>
 
 <Figure
   src={clustersMap}
   alt="Map of Southern Africa and Madagascar coloured by four soil moisture clusters, forming large contiguous regions"
-  width={1770}
-  height={1068}
+  width={1760}
+  height={1060}
 >
-  The four soil moisture clusters on the map. Although the clustering only compared
+  Figure 6: The four soil moisture clusters on the map. Although the clustering only compared
   how each cell's series changed over time, the clusters form large, contiguous
   regions.
 </Figure>
 
 <Figure
   src={clustersSeries}
-  alt="Four panels of standardised annual soil moisture series, one per cluster, 1980 to 2014"
-  width={1606}
-  height={1069}
+  alt="Four panels of standardised annual soil moisture series, one per cluster, 1979 to 2014, each with its cluster mean drawn in black"
+  width={1600}
+  height={1060}
 >
-  Standardised annual series of every grid cell, by cluster. The values are plotted as
-  (mean − value) / standard deviation, so the curves are upside down: higher means
-  drier than that cell's average. The sign does not affect the clustering.
+  Figure 7: Standardised annual series of every grid cell (coloured), by cluster, with the
+  cluster mean (black). Each cell's series is shown as a z-score, (value − mean) /
+  standard deviation, so above zero means wetter than that cell's own average.
 </Figure>
 
 <Figure
   src={clustersMeans}
-  alt="Line chart of mean annual soil moisture per cluster, 1980 to 2014"
-  width={1606}
-  height={1069}
+  alt="Line chart of mean annual soil moisture per cluster, 1979 to 2014"
+  width={1600}
+  height={1060}
 >
-  Mean soil moisture per cluster. Cluster 1 is the wettest throughout; cluster 4
-  declines slowly from about 1990; cluster 2 rises until the early 2000s; cluster 3,
-  the driest, has a sharp wet spell around 1997–2003.
+  Figure 8: Mean soil moisture per cluster. Cluster 1 is the wettest throughout. Cluster 4
+  declines slowly after a peak in 1989. Cluster 2 rises from the early 1980s to about
+  2001 and stays higher. Cluster 3, the driest, has a sharp wet spell from 1996 to 2002.
 </Figure>
 
 The same method applied to subsurface runoff gives a different regional split. The
-wettest cells, in the north and on Madagascar, form one cluster; the southern
-interior and a band in the far north form another.
+cells that drain the most (cluster 4) lie along the northern edge, across much of South
+Africa, along the Namibian coast and in eastern Madagascar. A broad band across the
+north of the region, with central Madagascar, forms cluster 1. As noted under Method, this split is less certain than the
+soil moisture one.
 
 <Figure
   src={runoffClustersMap}
   alt="Map of Southern Africa and Madagascar coloured by four subsurface runoff clusters"
-  width={1770}
-  height={1068}
+  width={1760}
+  height={1060}
 >
-  The four subsurface runoff clusters.
+  Figure 9: The four subsurface runoff clusters.
 </Figure>
 
 <Figure
   src={runoffClustersMeans}
-  alt="Line chart of mean annual subsurface runoff per cluster, 1980 to 2014"
-  width={1606}
-  height={1069}
+  alt="Line chart of mean annual subsurface runoff per cluster, 1979 to 2014"
+  width={1600}
+  height={1060}
 >
-  Mean subsurface runoff per cluster. Clusters 1 and 4 drain the most but decline
-  towards 2014; cluster 2 rises until the mid-2000s; cluster 3, the lowest, has a wet
-  spell around 1998–2003, matching the soil moisture wet spell.
+  Figure 10: Mean subsurface runoff per cluster. Cluster 4 drains the most but declines from a
+  peak in 1987 to about 110 mm per year by 2014. Cluster 1 rises to a high, variable
+  period from 1998 to 2007, then falls back. Cluster 2 is low and creeps up until 2011.
+  Cluster 3, the lowest, has a wet spell from 1996 to 2002, matching the soil moisture
+  wet spell in Figure 8.
 </Figure>
 
 ## Conclusions
-
-{/* DRAFT from the working summary: put this in your own words */}
 
 The region-wide series show clear multi-year cycles, with a roughly 12-year cycle in
 soil moisture and a slow rise and fall in subsurface runoff peaking around 2000. The
 regional average is dominated by the wet north and east coast, though, and the
 clustering shows that large parts of the region follow quite different paths.
-Analysing the clusters separately, rather than the regional mean, would be the
-natural next step.
+My student assistantship came to an end, indeed my studenthood came to an end here, but 
+the next step would be to repeat the time series analysis for each cluster to analyse these
+different trends.

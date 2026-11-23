@@ -22,6 +22,12 @@ tables and from `../data/raw/SkuaData/SkuaDietSumm.csv`, plus the toy HME explai
 the honours thesis page (no input data). Add `--preview DIR` to also
 write PNGs for checking by eye.
 
+The JULES groundwater figures (PNG, in `../app/src/assets/projects/jules/`) come from
+`Rscript pipeline/jules_figures.R`, run from the repository root, using the CSVs in
+`../data/raw/jules-slides/Rwork/groundwater_csv_tif/`. The script's header lists the
+errors in the original 2024 scripts that it corrects. `--preview` prints the fitted
+cycles and cluster summaries without writing any files.
+
 Regions (bbox, band interval, smoothing) are listed in `regions.json`. After
 changing one, re-run `dem_to_bands.py --region <name>` and `build_water.py`.
 
