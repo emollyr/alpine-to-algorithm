@@ -26,7 +26,8 @@ Pages: `/` (Journey map), `/projects`, `/notes`, `/hikes`, `/tracks`, `/about`.
 
 ## Stop
 
-Kill whatever listens on 5173 (killing the npm wrapper alone leaves Vite running):
+The `stop-app` skill covers this, with a check that the port is free. In short, kill
+whatever listens on 5173 (killing the npm wrapper alone leaves Vite running):
 
 ```bash
 for p in $(netstat -ano | awk '/:5173 .*LISTENING/{print $NF}' | sort -u); do taskkill //F //T //PID $p; done
