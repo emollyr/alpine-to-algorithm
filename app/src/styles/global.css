@@ -265,6 +265,57 @@ a {
   background: rgba(141, 179, 136, 0.12); /* --leaf, faint */
   color: var(--leaf);
 }
+
+/* Place markers on the Journey map (map/PlaceMarkers.tsx): an orange dot like the
+   timeline's, named on hover or while a linked project is hovered/focused in the
+   chapter panel */
+.place-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px; /* a slightly larger target than the dot */
+  height: 22px;
+}
+.place-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.place-label {
+  position: absolute;
+  left: calc(100% + 2px);
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--bar-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.place-marker:hover .place-dot,
+.place-marker[data-active] .place-dot {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 6px rgba(212, 119, 46, 0.3); /* --accent, faint */
+}
+.place-marker:hover .place-label,
+.place-marker[data-active] .place-label {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-dot,
+  .place-label {
+    transition: none;
+  }
+}
 .cv,
 .awards {
   margin: 0;

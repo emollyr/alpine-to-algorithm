@@ -11,6 +11,9 @@ interface StoryState {
   /** Width (px) of the chapter panel covering the left of the map; 0 on phones */
   panelInset: number;
   setPanelInset: (px: number) => void;
+  /** Place id highlighted on the map by hovering/focusing a link in the chapter panel */
+  activePlace: string | null;
+  setActivePlace: (id: string | null) => void;
 }
 
 export const useStory = create<StoryState>((set) => ({
@@ -18,4 +21,6 @@ export const useStory = create<StoryState>((set) => ({
   setProgress: (progress) => set({ progress }),
   panelInset: 0,
   setPanelInset: (panelInset) => set({ panelInset }),
+  activePlace: null,
+  setActivePlace: (activePlace) => set({ activePlace }),
 }));

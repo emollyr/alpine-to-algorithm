@@ -16,6 +16,8 @@ export const projectSchema = z.strictObject({
   tags: z.array(z.string()).default([]),
   /** Journey chapter id this belongs to; adds a link on that chapter */
   chapter: z.string().optional(),
+  /** Place id (content/places.ts) highlighted on the map when its Journey link is hovered */
+  place: z.string().optional(),
   /** External links, e.g. the original slides */
   links: z.array(z.strictObject({ label: z.string(), href: z.url() })).default([]),
 });

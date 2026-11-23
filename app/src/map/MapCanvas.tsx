@@ -20,6 +20,7 @@ import {
   worldBandLayers,
   worldWaterLayers,
 } from "./layers";
+import { PlaceMarkers } from "./PlaceMarkers";
 import { useScrollCamera } from "./useScrollCamera";
 
 // Lets MapLibre read the self-hosted water.pmtiles with HTTP range requests
@@ -122,6 +123,8 @@ export function MapCanvas() {
         >
           {layerElements(waterLayers)}
         </Source>
+
+        <PlaceMarkers />
       </Map>
       <div className="paper-grain" />
     </div>

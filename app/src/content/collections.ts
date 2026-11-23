@@ -34,7 +34,11 @@ export function linksForChapter(id: string): Link[] {
   const own = chapters.find((c) => c.id === id)?.links ?? [];
   const fromProjects = projects
     .filter((p) => p.chapter === id)
-    .map((p) => ({ label: p.navTitle ?? p.title, to: projectPath(p.slug) }));
+    .map((p) => ({
+      label: p.navTitle ?? p.title,
+      to: projectPath(p.slug),
+      place: p.place,
+    }));
   return [...own, ...fromProjects];
 }
 

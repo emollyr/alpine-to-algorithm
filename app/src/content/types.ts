@@ -8,6 +8,16 @@ export interface CameraPreset {
 export interface Link {
   label: string;
   to: string;
+  /** Place id (content/places.ts) to highlight on the map while the link is hovered */
+  place?: string;
+}
+
+/** A marker on the Journey map, named only on hover */
+export interface Place {
+  id: string;
+  name: string;
+  /** [longitude, latitude] */
+  coords: [lng: number, lat: number];
 }
 
 /** ISO dates, "YYYY" or "YYYY-MM"; no `end` = ongoing */

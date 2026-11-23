@@ -22,6 +22,7 @@ const DIMMED = 0.35;
 export function ChapterPanel() {
   const current = useStory((s) => Math.round(s.progress));
   const setPanelInset = useStory((s) => s.setPanelInset);
+  const setActivePlace = useStory((s) => s.setActivePlace);
   const [expanded, setExpanded] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -80,6 +81,9 @@ export function ChapterPanel() {
     };
   }, [setPanelInset]);
 
+  // Clicking a project link leaves the page with the pointer still on it: clear the highlight
+  useEffect(() => () => setActivePlace(null), [setActivePlace]);
+
   return (
     <aside
       ref={panelRef}
@@ -117,11 +121,25 @@ export function ChapterPanel() {
                 <p className="chapter-body">{c.body}</p>
                 {links.length > 0 && (
                   <ul className="chips" aria-label="Related">
-                    {links.map((l) => (
-                      <li key={l.to}>
-                        <Link to={l.to}>{l.label}</Link>
-                      </li>
-                    ))}
+                    {links.map((l) => {
+                      // Hovering or focusing a linked project highlights its place on the map
+                      const place = l.place;
+                      const show = place ? () => setActivePlace(place) : undefined;
+                      const hide = place ? () => setActivePlace(null) : undefined;
+                      return (
+                        <li key={l.to}>
+                          <Link
+                            to={l.to}
+                            onMouseEnter={show}
+                            onMouseLeave={hide}
+                            onFocus={show}
+                            onBlur={hide}
+                          >
+                            {l.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </article>

@@ -10,8 +10,8 @@ export const chapters: Chapter[] = [
     place: "Cape Town, South Africa",
     when: { start: "2020", end: "2026-08" },
     body: "Studies and early career. TODO: write this chapter.",
-    // Between UCT (north) and Muizenberg (south), with False Bay in view
-    camera: { center: [18.46, -34.03], zoom: 11 },
+    // From Century City (north) to Muizenberg (south), with False Bay in view
+    camera: { center: [18.47, -34.0], zoom: 10.5 },
   },
   {
     id: "salzburg",

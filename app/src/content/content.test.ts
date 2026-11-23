@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatRange } from "@/lib/dates";
 import { chapters } from "./chapters";
 import { knownPaths, linksForChapter, projects } from "./collections";
+import { places } from "./places";
 import { projectSchema } from "./schema";
 
 const chapterIds = new Set(chapters.map((c) => c.id));
@@ -18,6 +19,13 @@ describe("content links", () => {
   it("every project's chapter exists", () => {
     for (const p of projects) {
       if (p.chapter) expect(chapterIds.has(p.chapter), p.slug).toBe(true);
+    }
+  });
+
+  it("every project's place exists", () => {
+    const placeIds = new Set(places.map((p) => p.id));
+    for (const p of projects) {
+      if (p.place) expect(placeIds.has(p.place), p.slug).toBe(true);
     }
   });
 
