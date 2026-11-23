@@ -13,12 +13,12 @@ export const places: Place[] = [
   },
   {
     id: "zutari",
-    name: "Zutari, Century City",
+    name: "Zutari",
     coords: [18.5115, -33.892], // 1 Century City Drive
   },
   {
     id: "plus-techno-z",
-    name: "University of Salzburg, Techno-Z",
+    name: "Universität Salzburg, Techno-Z",
     coords: [13.0405, 47.8237], // Schillerstraße 30
   },
   {
