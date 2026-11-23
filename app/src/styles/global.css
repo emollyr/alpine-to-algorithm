@@ -241,6 +241,30 @@ a {
   background: var(--accent);
   color: var(--deep-sea);
 }
+/* On the Journey, chapter links are a plain list in a green from the map's land ramp,
+   instead of pills, so long titles wrap cleanly */
+.chapter .chips {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+/* A thin green bar carries the colour; the text stays quiet until hovered */
+.chapter .chips a {
+  display: block;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  border: 0;
+  border-left: 2px solid var(--leaf);
+  border-radius: 0 4px 4px 0;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.chapter .chips a:hover {
+  background: rgba(141, 179, 136, 0.12); /* --leaf, faint */
+  color: var(--leaf);
+}
 .cv,
 .awards {
   margin: 0;

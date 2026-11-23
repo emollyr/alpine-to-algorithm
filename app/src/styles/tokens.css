@@ -2,6 +2,7 @@
 :root {
   --deep-sea: #172029; /* page behind the map; = first sea stop in elevation-ramp.json */
   --accent: #d4772e; /* links, highlights; = the 2300 m stop in elevation-ramp.json */
+  --leaf: #8db388; /* Journey chapter links; = the 550 m stop in elevation-ramp.json */
 
   --text: #f2efe6;
   --text-muted: #c9c5b8;
