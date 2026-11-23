@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="370" viewBox="0 95 840 370" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <!-- icing drips along the top of each tier -->
+    <pattern id="drip" width="30" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 0 H30 V5 Q26 14 22.5 5 Q18 11 15 5 Q11 15 7.5 5 Q4 10 0 5 Z" fill="#fffaf2"/>
+    </pattern>
+    <linearGradient id="bronze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9843f"/><stop offset="1" stop-color="#9a5a22"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c3c9d0"/><stop offset="1" stop-color="#8f98a3"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8c04a"/><stop offset="1" stop-color="#bf8f1a"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3b4a5a"/>
+    </marker>
+  </defs>
+  <rect y="95" width="840" height="370" fill="#fff"/>
+
+  <!-- plate -->
+  <ellipse cx="380" cy="436" rx="235" ry="15" fill="#e6e9ee" stroke="#c5cbd3"/>
+
+  <!-- bronze tier -->
+  <rect x="200" y="340" width="360" height="90" rx="8" fill="url(#bronze)"/>
+  <rect x="200" y="340" width="360" height="16" fill="url(#drip)"/>
+  <text x="380" y="398" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">Bronze</text>
+
+  <!-- silver tier -->
+  <rect x="235" y="260" width="290" height="82" rx="8" fill="url(#silver)"/>
+  <rect x="235" y="260" width="290" height="16" fill="url(#drip)"/>
+  <text x="380" y="313" font-size="20" font-weight="700" fill="#2b3440" text-anchor="middle">Silver</text>
+
+  <!-- gold tier -->
+  <rect x="275" y="188" width="210" height="74" rx="8" fill="url(#gold)"/>
+  <rect x="275" y="188" width="210" height="16" fill="url(#drip)"/>
+  <text x="380" y="238" font-size="20" font-weight="700" fill="#4a3606" text-anchor="middle">Gold</text>
+
+  <!-- candle -->
+  <rect x="374" y="146" width="12" height="42" rx="2" fill="#f3efe6" stroke="#c9c2b2"/>
+  <line x1="380" y1="146" x2="380" y2="140" stroke="#3b3b3b" stroke-width="1.5"/>
+  <path d="M380 116 C387 126 388 134 380 141 C372 134 373 126 380 116 Z" fill="#f5a623"/>
+  <path d="M380 126 C383 131 383 135 380 138 C377 135 377 131 380 126 Z" fill="#fde68a"/>
+
+  <!-- right-hand labels -->
+  <g fill="#1d2733" font-size="15">
+    <line x1="487" y1="222" x2="590" y2="222" stroke="#9aa5b1" stroke-dasharray="3 3"/>
+    <text x="600" y="208" font-weight="700">Gold · PostgreSQL views</text>
+    <text x="600" y="228" font-size="13" fill="#4a5867">one view per use case</text>
+    <text x="600" y="246" font-size="13" fill="#2f7a3a" font-weight="600">fast reads: eating the cake</text>
+
+    <line x1="527" y1="301" x2="590" y2="301" stroke="#9aa5b1" stroke-dasharray="3 3"/>
+    <text x="600" y="278" font-weight="700">Silver · PostgreSQL tables</text>
+    <text x="600" y="296" font-size="13" fill="#4a5867">indexed and linked</text>
+    <text x="600" y="318" font-size="13" fill="#7b3fa0" font-weight="700">the trade-off: writes slow</text>
+    <text x="600" y="334" font-size="13" fill="#7b3fa0" font-weight="700">down here so reads speed up</text>
+
+    <line x1="562" y1="385" x2="590" y2="385" stroke="#9aa5b1" stroke-dasharray="3 3"/>
+    <text x="600" y="376" font-weight="700">Bronze · MinIO</text>
+    <text x="600" y="394" font-size="13" fill="#4a5867">every payload kept as raw JSON</text>
+    <text x="600" y="412" font-size="13" fill="#2c5d8f" font-weight="600">cheap writes: having the cake</text>
+  </g>
+
+  <!-- incoming data -->
+  <g font-size="13" fill="#4a5867">
+    <text x="20" y="378" font-weight="700" fill="#1d2733">Design-tool changes</text>
+    <text x="20" y="395">sent by webhook</text>
+  </g>
+  <line x1="20" y1="408" x2="196" y2="408" stroke="#3b4a5a" stroke-width="2" marker-end="url(#arr)"/>
+</svg>

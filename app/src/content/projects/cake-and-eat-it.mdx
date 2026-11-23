@@ -1,0 +1,110 @@
+---
+title: "Having your cake and eating it too: data that is fast to write and fast to read"
+navTitle: Data that is fast to write and fast to read
+date: 2026-07-01
+summary: Eighteen months as a data scientist at an engineering consultancy in Cape Town, building a self-hosted, open-source lakehouse for live engineering design data and a read-optimised store for about 300 GB of climate projections. Both were attempts to make data quick to write and quick to read.
+tags: [data engineering, streaming, lakehouse, Redpanda, MinIO, PostgreSQL, Metabase, open source]
+chapter: cape-town
+---
+
+import { Figure } from "@/components/Figure";
+import lakehouse from "@/assets/projects/cake-and-eat-it/lakehouse.svg";
+
+My first full-time job was working in an incredible multidisciplinary team at an engineering consultancy in Cape Town. I learnt from computer scientists, engineers, chemists, and even an animal scientist. Our team, affectionately called 'Free the Data', operated almost as a small start up within the larger company. 
+
+Our goal: freeing the data — design, IoT, business, spatial... anything we could get our hands on. We dreamed of a single source of truth, accessible to the whole company.
+
+I learnt a lot in the role, especially because I had a lot of freedom to innovate. The work I did belongs to the company, so I cannot share any of it directly. But I have noted here the general shape and process of some of the solutions I built.
+
+## The tension
+
+Data that is quick to **write** and data that is quick to **read** need different structures.
+Writes are fastest when you just append, quickly and without checks. Reads are fastest when the
+data has already been cleaned, joined, indexed and shaped for the question being asked.
+You can't fully have both: much like you cannot eat a cake and then still keep it too. In this yummy analogy, think of writing data quickly as having the cake, and reading data quickly as eating it. Much of my data engineering work was trying to get as close as possible to this impossibility, and choosing what to sacrifice as I went.
+
+Below I look quickly at the two main projects where I explored this trade-off.
+
+## Reads only: eating the cake
+
+One project was designing and building a PostgreSQL database for climate projections across South Africa: many climate and hydrology variables,
+each from five model runs and scenarios, across 250 years, 7 different land-use types, about 300 GB in total. No new data would ever need to be written, as the model was already run. That removes the write side entirely, so every choice could optimise for reads. I could focus entirely on eating the cake, with no remorse for losing it.
+
+I did this by looking at the most common queries the water resource engineers would run. Since they focussed on one land-use type and scenario at a time, or the average across scenarios, I partitioned the tables by land-use type and scenario. I also precomputed the averages across scenarios to store directly in the database. Because their vulnerability studies would focus on one area at a time, I created indexes on location, and clustered the data by date for each location - so that sequential dates were physically stored next to each other for each location. 
+
+These choices allowed me to speed up the most common queries from around two minutes on average, to two seconds.
+
+
+## When everyone reads **and** writes: a lakehouse for design data (or trying to eat and keep the cake)
+
+The second project was the harder one, by far. Engineering design softwares send a stream of changes, each time a file is changed. People wanted to see the most up to date information in one place, the **single source of truth**, as
+those changes were made. Here both sides of the trade-off matter at the same time.
+
+### Version 0: just a database
+
+We began with only PostgreSQL. Reads were fast, but the data arrived as large JSON
+payloads and we only needed a small part of each one. In the writing process, we kept that part and
+threw the rest away, and updated the indexes as we went (slowing down and creating a queue of writes). If we wanted to look back at the original payload later, we could not. And whenever a write failed, for example if we received a JSON structure that did not match our expectations, we lost that data.
+
+### The bronze layer: having the cake
+
+So I put a **data lake** in front of the database. Every payload was stored as it arrived,
+as raw JSON in **MinIO** (S3-compatible object storage). This is the **bronze** layer. It is cheap to write
+to, and it is a full record of everything we received.
+
+This also solved the problem with losing data. Because the raw data was always stored in the lake first, in a process agnostic of the data structure, a failure to insert to the database no longer meant
+lost data: we could simply fix the problem and replay it. There was no optimising the lake for reading, storing the data as it arrived, so writes were lightning fast. **Redpanda**, a Kafka-compatible
+streaming platform, sits between the stages and makes sure no queued message falls through the
+cracks.
+
+<Figure
+  src={lakehouse}
+  alt="A three-tier cake with a candle. Design-tool changes arrive by webhook into the bottom tier, bronze: every payload kept as raw JSON in MinIO, cheap writes, having the cake. The middle tier, silver, is indexed and linked PostgreSQL tables, where the trade-off happens: writes slow down so reads speed up. The top tier, gold, is PostgreSQL views, one per use case, fast reads, eating the cake"
+  width={840}
+  height={370}
+>
+  Figure 1: The lakehouse as a cake. Bronze keeps everything, cheaply. Silver is where the
+  trade-off is made: indexing and linking slow the writes down so that reads can be
+  faster. Gold serves each use case its own slice.
+</Figure>
+
+### Iceberg: icing too sweet
+
+Our first lakehouse used **Apache Iceberg**, a table format that adds database-like features on
+top of files. It promised to improve our reads down the line, but it used far too much memory for our servers, and is designed for large
+batch writes. Our data came as many small writes. We dropped it and stuck to storing plain raw JSON
+objects instead.
+
+### Silver and gold: eating the cake
+
+From bronze, the data moves into the PostgreSQL database in two layers:
+
+- **Silver**: tables designed to grow with the data and with what the business needs,
+  rather than fitted to today's questions. These include indexes and linked tables, which slow down writes and speed up reads.
+- **Gold**: a set of views, each specialised for one use case, so that common questions
+  are fast to answer, and do not compete.
+
+That is where the trade-off ended up: complete, cheap writes at the bottom and fast,
+specific reads at the top, with the pipeline in between. The cost is a delay between
+data arriving and being readable. (In the cake analogy, perhaps we quickly bake a new cake while eating the first? This has run away from me a bit). We managed to reduce the delay further by hashing every file and each property stored therefrom, so that only the parts that had actually changed were processed.
+
+In the end, it was taking around 30 seconds for the largest files to move through the lake, and 2 seconds for the normal files. That is measured from file save on the engineer's machine, to the appearance of the change in the gold layer.
+
+### Watching it run
+
+We ran everything on self-hosted servers with limited memory, so we built monitoring
+for **memory use** and for **usage**. This is
+how we saw that Iceberg was breaking more than it was helping.
+
+## Constraints: self-hosted, open source, ready for the cloud
+
+Everything was self-hosted and open source. If I could do it all over again, I would use open source every time, because it meant we fully owned our platform and were not tied to the whims and demands of any enterprise software. We also wanted to be able to move to the cloud
+later without a rewrite, which shaped the tool choices:
+
+- **MinIO** speaks the same S3 API as cloud object storage.
+- **Redpanda** speaks the Kafka protocol, which every cloud provider offers.
+- **PostgreSQL** runs anywhere, including as a managed cloud service.
+
+## Bonus: learning on the job
+
+When I started working, I had studied database structures in university, but had no experience with different database architectures (i.e. OLTP vs OLAP). There is nothing like learning from experience though. Waiting an hour for a simple query, or crashing the whole server because you were not monitoring and limiting the memory use of your Docker container, is a huge incentive to research, build knowledge, and do better next time.

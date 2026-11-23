@@ -24,7 +24,7 @@ describe("content links", () => {
   it("projects that name a chapter appear on it", () => {
     for (const p of projects.filter((p) => p.chapter)) {
       const labels = linksForChapter(p.chapter!).map((l) => l.label);
-      expect(labels).toContain(p.title);
+      expect(labels).toContain(p.navTitle ?? p.title);
     }
   });
 });
