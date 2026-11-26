@@ -25,6 +25,17 @@ interface FogData extends FeatureCollection {
 /** How long each day shows while playing (49 days ≈ 6 s) */
 const PLAY_STEP_MS = 120;
 
+/**
+ * The timeline with an extra first step: the day before I arrived, with nothing
+ * explored, so the slider and playback start from an all-fog map.
+ */
+function withDayBefore(timeline: FogData["timeline"]): NonNullable<FogData["timeline"]> {
+  if (!timeline?.length) return [];
+  const [y, m, d] = timeline[0].day.split("-").map(Number);
+  const before = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+  return [{ day: before, area_km2: 0 }, ...timeline];
+}
+
 type Load =
   { state: "loading" } | { state: "missing" } | { state: "ready"; data: FogData };
 
@@ -40,7 +51,7 @@ export function FogMap() {
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const camera = chapters.find((c) => c.id === "salzburg")!.camera;
-  const timeline = load.state === "ready" ? (load.data.timeline ?? []) : [];
+  const timeline = withDayBefore(load.state === "ready" ? load.data.timeline : undefined);
   const last = timeline.length - 1;
   const shown = step === null ? undefined : timeline[step];
 
@@ -172,7 +183,9 @@ export function FogMap() {
         {load.state === "ready" &&
           (explored
             ? (shown
-                ? `About ${shown.area_km2} km² explored by ${formatDate(shown.day)}. `
+                ? shown.area_km2 === 0
+                  ? `${formatDate(shown.day)}: before I arrived, all fog. `
+                  : `About ${shown.area_km2} km² explored by ${formatDate(shown.day)}. `
                 : `About ${explored.area_km2} km² explored so far (updated ${formatDate(explored.updated)}). `) +
               "Use ctrl/⌘ + scroll or two fingers to zoom."
             : "No exploring recorded yet: it's all still fog.")}
