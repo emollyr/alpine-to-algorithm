@@ -2,9 +2,15 @@
 
     uv run --group dev project_charts.py
 
-- Light-pollution page: numbers transcribed from Ryan, Ryan & Glass (2021),
-  Ostrich, Tables 1-2 (https://doi.org/10.2989/00306525.2021.1984998). The
-  journal figures themselves are not reused.
+- Light-pollution page: ../data/raw/Tristan/3islandsdata.csv (one row per
+  fishing night at the three uninhabited islands, 2013/14-2020/21) and
+  4islandsdata.csv (the same plus Tristan, for the island chart). Charts show
+  the observed share of nights with a strike (Wilson 95% intervals). The best
+  model from ../data/raw/Tristan/FINAL.R is refitted as a check on the page
+  text (Ryan, Ryan & Glass 2021, Ostrich,
+  https://doi.org/10.2989/00306525.2021.1984998). Model predictions are not
+  plotted: Apr-May has only 48 nights, mostly in the atypical 2020/21 season,
+  so the year-adjusted estimate for it is an extrapolation.
 - Skua-diet page: ../data/raw/SkuaData/SkuaDietSumm.csv (monthly diet
   proportions, Ryan 2023, Ostrich, Appendix 1). The PCA is on the covariance
   matrix (unscaled proportions), which reproduces the paper's 83.1% for PC1+PC2.
@@ -30,6 +36,7 @@ import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "app" / "src" / "assets" / "projects"
+TRISTAN_DIR = ROOT / "data" / "raw" / "Tristan"
 SKUA_CSV = ROOT / "data" / "raw" / "SkuaData" / "SkuaDietSumm.csv"
 
 INK = "#0b0b0b"
@@ -88,47 +95,90 @@ def hbars(ax, labels, values, colors):
 
 # ---------------------------------------------------------------- light pollution
 
-def strike_rate_by_island() -> None:
-    # Table 1: fishing days and nights with strikes, 2013/14-2020/21
-    islands = ["Inaccessible", "Gough", "Nightingale", "Tristan"]
-    effort = [254, 363, 180, 87]
-    strikes = [60, 41, 17, 0]
-    rate = [s / e for s, e in zip(strikes, effort, strict=True)]
-
-    fig, ax = plt.subplots(figsize=(7.5, 3))
-    y = hbars(ax, islands, rate, BLUE)
-    for yi, r, s, e in zip(y, rate, strikes, effort, strict=True):
-        ax.text(r + 0.006, yi, f"{r:.0%}  ({s} of {e} nights)", va="center", color=INK_2, fontsize=10)
-    ax.set_xlim(0, 0.34)
-    ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
-    ax.set_xlabel("Fishing nights with seabird strikes")
-    save(fig, "seabird-light-pollution", "strike-rate-by-island.svg")
+ISLANDS = {"Gough": "Gough", "Inacc": "Inaccessible", "Ngale": "Nightingale", "Tristan": "Tristan"}
+MONTHS8 = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr–May"]
 
 
-def birds_aboard_by_species() -> None:
-    # Table 2: birds coming aboard (all islands) and % of them that died
-    rows = [
-        ("Prions", 499, 6.4),
-        ("Fregetta storm petrels", 408, 3.7),
-        ("White-faced Storm Petrel", 221, 1.4),
-        ("Subantarctic Shearwater", 133, 5.3),
-        ("Soft-plumaged Petrel", 68, 0.0),
-        ("Common Diving Petrel", 18, 0.0),
-        ("Other petrels", 4, 0.0),
-        ("Unidentified petrels", 472, 2.8),
-    ]
-    labels = [r[0] for r in rows]
-    counts = [r[1] for r in rows]
-    colors = [BLUE] * (len(rows) - 1) + [NEUTRAL]
+def _logit_fit(X, y):
+    """Binomial GLM with logit link by IRLS (what R's glm does). Returns beta, cov, deviance."""
+    beta = np.zeros(X.shape[1])
+    for _ in range(100):
+        p = 1 / (1 + np.exp(-X @ beta))
+        step = np.linalg.solve(X.T @ (X * (p * (1 - p))[:, None]), X.T @ (y - p))
+        beta += step
+        if np.abs(step).max() < 1e-10:
+            break
+    p = 1 / (1 + np.exp(-X @ beta))
+    cov = np.linalg.inv(X.T @ (X * (p * (1 - p))[:, None]))
+    dev = -2 * np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
+    return beta, cov, dev
 
-    fig, ax = plt.subplots(figsize=(7.5, 3.9))
-    y = hbars(ax, labels, counts, colors)
-    for yi, n, died in zip(y, counts, (r[2] for r in rows), strict=True):
-        note = f"{n}" + (f"  ·  {died:g}% died" if died else "")
-        ax.text(n + 8, yi, note, va="center", color=INK_2, fontsize=10)
-    ax.set_xlim(0, 640)
-    ax.set_xlabel("Birds recorded coming aboard, 2013/14–2020/21")
-    save(fig, "seabird-light-pollution", "birds-aboard-by-species.svg")
+
+def load_strikes(name):
+    with (TRISTAN_DIR / name).open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    y = np.array([float(r["birdstrikes"]) for r in rows])
+    factors = {"year": [r["year"] for r in rows], "month": [r["n8 months"] for r in rows],
+               "island": [r["island"] for r in rows]}
+    return y, factors
+
+
+def check_strike_model(y, factors) -> None:
+    """Refit FINAL.R's best model (birdstrikes ~ year + n8.months + island) as a check on the page text."""
+    levels = {k: sorted(set(v)) for k, v in factors.items()}  # R's default (alphabetical) order
+    cols = [np.ones(len(y))]
+    for k, lv in levels.items():
+        cols += [np.array([v == level for v in factors[k]], float) for level in lv[1:]]
+    X = np.column_stack(cols)
+    _, _, dev = _logit_fit(X, y)
+    aic = dev + 2 * X.shape[1]
+    m = y.mean()
+    null_dev = -2 * len(y) * (m * np.log(m) + (1 - m) * np.log(1 - m))
+    # same numbers as R (Revised Tristan/summ_3isl_8mo.png)
+    assert abs(aic - 630.88) < 0.01 and abs(null_dev - 664.89) < 0.01, (aic, null_dev)
+    print(f"strike GLM: AIC {aic:.2f}, deviance explained {(null_dev - dev) / null_dev:.1%}")
+
+
+def observed_rate(y, groups, level):
+    """Share of nights with a strike, with a Wilson 95% interval."""
+    k = sum(yi for yi, g in zip(y, groups, strict=True) if g == level)
+    n = sum(g == level for g in groups)
+    z, p = 1.96, k / n
+    mid = (p + z**2 / (2 * n)) / (1 + z**2 / n)
+    half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / (1 + z**2 / n)
+    return p, mid - half, mid + half
+
+
+def _prob_chart(ax, labels, preds):
+    x = np.arange(len(labels))
+    est = np.array([p[0] for p in preds])
+    lo, hi = np.array([p[1] for p in preds]), np.array([p[2] for p in preds])
+    ax.vlines(x, np.clip(lo, 0, None), hi, color=BLUE, alpha=0.35, linewidth=7)
+    ax.plot(x, est, "o", color=BLUE, markersize=7, clip_on=False, zorder=3)
+    ax.set_xticks(x, labels)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+    ax.set_ylabel("Nights with a strike")
+    ax.set_ylim(0, None)
+    ax.spines["left"].set_visible(False)
+    ax.grid(axis="y", color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+
+
+def strike_charts() -> None:
+    y, factors = load_strikes("3islandsdata.csv")  # the uninhabited islands, as modelled
+    check_strike_model(y, factors)
+
+    y4, factors4 = load_strikes("4islandsdata.csv")  # adds Tristan: 87 nights, no strikes
+    islands = list(ISLANDS)
+    fig, ax = plt.subplots(figsize=(6, 3.2))
+    _prob_chart(ax, [ISLANDS[i] for i in islands], [observed_rate(y4, factors4["island"], i) for i in islands])
+    ax.set_xlim(-0.6, len(islands) - 0.4)
+    save(fig, "seabird-light-pollution", "strike-prob-by-island.svg")
+
+    fig, ax = plt.subplots(figsize=(7.5, 3.2))
+    months = [str(m) for m in range(1, 9)]
+    _prob_chart(ax, MONTHS8, [observed_rate(y, factors["month"], m) for m in months])
+    save(fig, "seabird-light-pollution", "strike-prob-by-month.svg")
 
 
 # ---------------------------------------------------------------------- skua diet
@@ -309,8 +359,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--preview", type=Path, help="also write PNG previews to this folder")
     PREVIEW = parser.parse_args().preview
-    strike_rate_by_island()
-    birds_aboard_by_species()
+    strike_charts()
     skua_pca()
     skua_by_month()
     hme_explainer()

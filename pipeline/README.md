@@ -19,8 +19,8 @@ Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
 | `fog-salzburg.geojson` (gitignored, built in CI) | `uv run owntracks_ingest.py` | OwnTracks Recorder API, filtered by `privacy.yaml` |
 
 Project-page charts (SVG, in `../app/src/assets/projects/`) come from
-`uv run --group dev project_charts.py`: the seabird figures, re-drawn from published
-tables and from `../data/raw/SkuaData/SkuaDietSumm.csv`, plus the toy HME explainer for
+`uv run --group dev project_charts.py`: the seabird figures, re-drawn from the observer data in
+`../data/raw/Tristan/3islandsdata.csv` and from `../data/raw/SkuaData/SkuaDietSumm.csv`, plus the toy HME explainer for
 the honours thesis page (no input data). Add `--preview DIR` to also
 write PNGs for checking by eye.
 
