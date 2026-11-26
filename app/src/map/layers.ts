@@ -153,8 +153,8 @@ export const worldWaterLayers: LayerProps[] = [
   },
 ];
 
-/** Unexplored land on the fog-of-war map: the papercut's pale paper, nearly opaque */
-const FOG = "rgb(230,220,192)";
+/** Unexplored land on the fog-of-war map: the page's own dark, so the fog runs into it */
+const FOG = DEEP_SEA;
 const kindOf = (kind: string): ExpressionSpecification => ["==", ["get", "kind"], kind];
 const byZoom = (z10: number, z15: number) =>
   [

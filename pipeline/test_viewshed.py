@@ -225,3 +225,18 @@ def test_state_pieces_cover_every_cell_once_on_any_day(vs):
         if st == "middle" and g.contains(box(30 * CELL, 30 * CELL, 31 * CELL, 31 * CELL))
     ]
     assert middle == [(0, 4)]  # middleground from day 0 until seen close up on day 4
+
+
+def test_explored_ground_leaves_its_piece_on_the_day_it_was_explored(vs):
+    first, tr = disc_first_seen(61)
+    first[0, 30, 30] = 4  # seen close up on day 4...
+    gone = np.full(first.shape[1:], vs_mod.NEVER, np.int16)
+    gone[30, 30] = 3  # ...but walked on day 3
+    first = vs_mod.clean_first_seen(first, tr, {"min_patch_km2": 0})
+    pieces = vs_mod.state_pieces(first, tr, simplify_m=0, explored=gone, n_days=6)
+    cell = box(30 * CELL, 30 * CELL, 31 * CELL, 31 * CELL)
+    held = sorted((st, a, b) for st, a, b, g in pieces if g.contains(cell))
+    assert held == [("fog", None, 0), ("middle", 0, 3)]  # never "fore": explored first
+    for day in range(6):
+        on = sum(g.area for _, a, b, g in pieces if (a is None or a <= day) and (b is None or b > day))
+        assert on == pytest.approx((61 * 61 - (day >= 3)) * CELL**2)  # the explored cell is clear

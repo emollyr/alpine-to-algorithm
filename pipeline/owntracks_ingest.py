@@ -356,22 +356,35 @@ def timeline(timed: list[tuple[int | None, object]], fog: dict, areas: list, tl:
 
 
 def to_wgs84(geom, dp: int):
-    return shapely.set_precision(reproject(geom, TO_WGS84), 10**-dp)
+    """Reproject and round to dp decimals, point by point. Shapely's default mode also
+    repairs each polygon on its own, which can move an edge two pieces share differently
+    in each and leave hairline gaps between them on the map."""
+    out = shapely.set_precision(reproject(geom, TO_WGS84), 10**-dp, mode="pointwise")
+    if not out.is_valid:
+        # Repair only where invalid (a self-touch left by rounding or overlays): MapLibre
+        # can fail to fill a self-intersecting polygon and leave large holes in the fog.
+        out = polygonal(shapely.make_valid(out, method="structure"), min_area=0)
+    return out
 
 
-def polygonal(g):
+def polygonal(g, min_area: float = 1):
     """Only the polygons of an overlay result (drops stray lines and points)."""
-    parts = [p for p in shapely.get_parts(g) if p.geom_type in ("Polygon", "MultiPolygon") and p.area > 1]
+    parts = [
+        p for p in shapely.get_parts(g) if p.geom_type in ("Polygon", "MultiPolygon") and p.area > min_area
+    ]
     return shapely.union_all(parts) if parts else Polygon()
 
 
 def timeline_pieces(seen_pieces, days, explored, region) -> list[tuple[str, str | None, str | None, object]]:
     """The whole map through time: (state, from day, to day, area), so that on any day
-    every place is in exactly one piece. `seen_pieces` is the seen area's history
-    (viewshed.state_pieces() with day names; empty: everything is fog until explored).
-    Explored ground leaves its piece on the day it was explored (timeline() `days`)."""
-    if not seen_pieces:
-        seen_pieces = [("fog", None, None, region)]
+    every place is in exactly one piece. `seen_pieces` is viewshed.state_pieces() with
+    day names, which already ends each piece on the day it was explored: it is only
+    clipped to the region. Without it everything is fog until explored, and the fog is
+    cut by the explored pieces (timeline() `days`)."""
+    if seen_pieces:
+        clipped = [(st, a, b, polygonal(g.intersection(region))) for st, a, b, g in seen_pieces]
+        return [p for p in clipped if not p[3].is_empty]
+    seen_pieces = [("fog", None, None, region)]
     cleared = [(d, p) for d, p, _ in days if not p.is_empty]
     tree = shapely.STRtree([p for _, p in cleared])
     out = []
@@ -451,6 +464,7 @@ def fog_collection(explored, bbox, dp: int, status: str = "ok", days=(), seen=No
     return fc
 
 
+FOG_COLOUR = "#172029"  # the page background (--deep-sea), as on the page
 # Matches the fog-seen layer in app/src/map/layers.ts (the fog itself is 0.88)
 SEEN_OPACITY = {"fore": 0.4, "middle": 0.55, "back": 0.7}
 
@@ -480,10 +494,10 @@ def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> No
             continue  # the map through time: the final map is drawn from the rest
         for poly in getattr(geom, "geoms", [geom]):
             if kind == "fog":
-                ax.add_patch(patch(poly, facecolor="#e6dcc0", alpha=0.9, edgecolor="none"))
+                ax.add_patch(patch(poly, facecolor=FOG_COLOUR, alpha=0.9, edgecolor="none"))
             elif kind == "seen":
                 alpha = SEEN_OPACITY[feat["properties"]["zone"]]
-                ax.add_patch(patch(poly, facecolor="#e6dcc0", alpha=alpha, edgecolor="none"))
+                ax.add_patch(patch(poly, facecolor=FOG_COLOUR, alpha=alpha, edgecolor="none"))
             else:
                 ax.add_patch(patch(poly, facecolor="none", edgecolor="#d4772e", linewidth=0.6))
     colours = {"walk": "#1f5fbf", "cycle": "#7a3fbf", "transit": "#bf1f5f"}
@@ -555,9 +569,10 @@ def load_routers(region: str) -> dict:
     return routers
 
 
-def seen_area(fixes: list[Fix], fog: dict, tl: dict) -> tuple[dict, list, list]:
-    """({zone: area seen}, viewpoints, the seen area through time for the slider (see
-    timeline_pieces())); all empty if switched off or the terrain can't be loaded."""
+def seen_area(fixes: list[Fix], fog: dict, tl: dict, days=()) -> tuple[dict, list, list]:
+    """({zone: area seen}, viewpoints, the map through time for the slider (see
+    timeline_pieces()), given timeline() `days`); all empty if switched off or the
+    terrain can't be loaded."""
     vs = fog.get("viewshed") or {}
     if not vs.get("enabled"):
         return {}, [], []
@@ -574,15 +589,21 @@ def seen_area(fixes: list[Fix], fog: dict, tl: dict) -> tuple[dict, list, list]:
         return day_of(t, tz, tl.get("step", "day"))
 
     eyes = viewshed.observer_points(fixes, fog, vs, terrain, day)
-    names = sorted({day(w) for _, _, w in eyes})
+    names = sorted({day(w) for _, _, w in eyes} | {d for d, _, _ in days})
     number = {d: i for i, d in enumerate(names)}
     first = viewshed.first_seen(terrain, [(x, y, number[day(w)]) for x, y, w in eyes], vs)
     first = viewshed.clean_first_seen(first, terrain.transform, vs)
     pieces = []
-    if tl.get("enabled"):
+    if days:
+        # the explored area on the same grid, by the day each part was first explored
+        gone = viewshed.day_raster(
+            [(p, number[d]) for d, p, _ in days if not p.is_empty], terrain.transform, terrain.surface.shape
+        )
         pieces = [
             (state, None if a is None else names[a], None if b is None else names[b], g)
-            for state, a, b, g in viewshed.state_pieces(first, terrain.transform, vs.get("slider_simplify_m"))
+            for state, a, b, g in viewshed.state_pieces(
+                first, terrain.transform, vs.get("slider_simplify_m"), gone, len(names)
+            )
         ]
     return viewshed.seen_zones(first, terrain.transform), [(x, y) for x, y, _ in eyes], pieces
 
@@ -647,7 +668,7 @@ def main():
             days, explored = timeline(timed, fog, add_areas, tl)
         else:
             explored = explored_area([line for _, line in timed], fog, add_areas)
-        seen, eyes, seen_pieces = seen_area(fixes, fog, tl)
+        seen, eyes, seen_pieces = seen_area(fixes, fog, tl, days)
         fc = fog_collection(explored, bbox, dp, days=days, seen=seen, seen_pieces=seen_pieces)
 
         area = next(

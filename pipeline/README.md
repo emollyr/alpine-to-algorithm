@@ -156,10 +156,15 @@ come, and is cleared on the day it's explored. The file holds the map through ti
 day every place is in exactly one piece. They go in their own file,
 `fog-<region>-timeline.geojson`, which the page fetches in the background once the map has drawn, and
 switches on and off by MapLibre feature state (a filter change would re-tile the whole
-source on every step, which was very laggy). They're built from the finest partition (cells
-with the same three dates), simplified together as one coverage
-(`shapely.coverage_simplify`, `slider_simplify_m`), so pieces that meet on a given day
-share their edges and the fill has no seams.
+source on every step, which was very laggy). The explored area goes on the same 30 m grid
+(by the day each part was first explored), and the pieces are built from the finest
+partition (cells with the same three first-seen dates and explored date), simplified
+together as one coverage (`shapely.coverage_simplify`, `slider_simplify_m`). So pieces
+that meet on a given day share their edges and the fill has no seams. (Cutting the smooth
+explored outlines out of grid pieces instead left slivers a few metres wide, which
+MapLibre failed to fill when zoomed out.) On the slider, explored edges therefore follow
+the grid, smoothed; today's map keeps the exact outline. Coordinates are rounded point by
+point and repaired only where invalid, so shared edges stay identical.
 
 **Known gap:** osmnx's walking network leaves out ways tagged as cycleways. Many shared
 foot and cycle paths in Salzburg are tagged that way, so a route can follow a parallel

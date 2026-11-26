@@ -236,6 +236,7 @@ export function FogMap() {
               type="geojson"
               data={load.data}
               generateId
+              tolerance={0} // no per-feature simplification: shared edges must stay shared
               attribution={`${ATTRIBUTION.copernicus}; ${ATTRIBUTION.worldcover}`}
             >
               {layerElements(fogLayers)}
@@ -243,7 +244,13 @@ export function FogMap() {
           )}
           {pieces && (
             // maxzoom 12 is plenty for their 60 m outlines and keeps re-tiling cheap
-            <Source id="fog-timeline" type="geojson" data={pieces} maxzoom={12}>
+            <Source
+              id="fog-timeline"
+              type="geojson"
+              data={pieces}
+              maxzoom={12}
+              tolerance={0}
+            >
               {layerElements(timelineLayers)}
             </Source>
           )}

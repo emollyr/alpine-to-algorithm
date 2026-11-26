@@ -455,22 +455,41 @@ def seen_zones(first: np.ndarray, transform: Affine) -> dict[str, object]:
     return rings
 
 
+def day_raster(pieces: list[tuple[object, int]], transform: Affine, shape_: tuple[int, int]) -> np.ndarray:
+    """(area, day number) pieces that don't overlap -> int16 raster, NEVER elsewhere."""
+    if not pieces:
+        return np.full(shape_, NEVER, np.int16)
+    return rasterize(pieces, out_shape=shape_, transform=transform, fill=NEVER, dtype="int16")
+
+
 def state_pieces(
-    first: np.ndarray, transform: Affine, simplify_m: float | None = None
+    first: np.ndarray,
+    transform: Affine,
+    simplify_m: float | None = None,
+    explored: np.ndarray | None = None,
+    n_days: int | None = None,
 ) -> list[tuple[str, int | None, int | None, object]]:
-    """The seen area through time, for the date slider: (state, from day, to day, area).
+    """The map through time, for the date slider: (state, from day, to day, area).
 
     Every cell goes fog -> back -> middle -> fore as closer views come (a state can be
-    skipped). A piece is in its state from `from` (None: always) until `to` (None: still),
-    so on any day each cell is in exactly one piece.
+    skipped), and leaves them all on the day it is explored (`explored`, day_raster()).
+    A piece is in its state from `from` (None: always) until `to` (None: still), so on
+    any day each cell is in exactly one piece (or none, once explored).
 
-    Pieces are built from the finest partition (cells with the same three first-seen
-    days), simplified as one coverage (shapely.coverage_simplify, default one cell), so
-    shared edges stay shared and pieces that meet on a given day fit without seams."""
-    n = int(first[first < NEVER].max()) + 1 if (first < NEVER).any() else 0
-    num = np.where(first == NEVER, n, first).astype(np.int64)  # NEVER -> n: "until never" sorts last
-    fore, middle, back = num
-    combo = (fore * (n + 1) + middle) * (n + 1) + back
+    Pieces are built from the finest partition (cells with the same first-seen and
+    explored days), simplified as one coverage (shapely.coverage_simplify, default one
+    cell), so shared edges stay shared and pieces that meet on a given day fit without
+    seams. Everything is on the one grid: cutting smooth explored outlines out of grid
+    pieces left slivers a few metres wide that MapLibre fails to fill when zoomed out."""
+    if explored is None:
+        explored = np.full(first.shape[1:], NEVER, np.int16)
+    both = np.concatenate([first, explored[None]])
+    if n_days is None:
+        n_days = int(both[both < NEVER].max()) + 1 if (both < NEVER).any() else 0
+    n = n_days
+    num = np.where(both == NEVER, n, both).astype(np.int64)  # NEVER -> n: "until never" sorts last
+    fore, middle, back, gone = num
+    combo = ((fore * (n + 1) + middle) * (n + 1) + back) * (n + 1) + gone
     codes, label = np.unique(combo, return_inverse=True)
     label = label.reshape(combo.shape).astype(np.int32)
     regions = [(shape(g), int(v)) for g, v in shapes(label, transform=transform)]
@@ -480,10 +499,16 @@ def state_pieces(
         simplify_boundary=False,
     )
 
-    def spans(code):  # (state, start, end) for one combination of first-seen days
-        rest, b = divmod(int(code), n + 1)
+    def spans(code):  # (state, start, end) for one combination of days
+        rest, e = divmod(int(code), n + 1)
+        rest, b = divmod(rest, n + 1)
         f, m = divmod(rest, n + 1)
-        return [("fog", -1, b), ("back", b, m), ("middle", m, f), ("fore", f, n)]
+        return [
+            ("fog", -1, min(b, e)),
+            ("back", b, min(m, e)),
+            ("middle", m, min(f, e)),
+            ("fore", f, e),
+        ]
 
     groups: dict[tuple, list] = {}
     for g, (_, v) in zip(geoms, regions, strict=True):

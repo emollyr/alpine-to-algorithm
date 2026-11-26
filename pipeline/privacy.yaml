@@ -11,8 +11,11 @@ exclusion_zones: []      # [{name, lat, lon, radius_m}]
 # Nothing newer than this is used, so the map never shows where I am right now.
 time_delay_days: 2
 
-# Output coordinates rounded to this many decimals (4 dp is about 10 m).
-coordinate_rounding_dp: 4
+# Output coordinates rounded to this many decimals (6 dp is about 0.1 m). The fog shapes
+# come from 120 m buffers, 60 m smoothing and a 30 m terrain grid, so this carries no GPS
+# detail. 4 dp (~10 m) bent edges that neighbouring pieces share differently in each,
+# which left hairline gaps in the fog (see docs/adr/0002).
+coordinate_rounding_dp: 6
 
 # How "explored" is drawn (metres unless noted)
 fog:

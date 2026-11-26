@@ -28,7 +28,11 @@ the explored area in km² and the build date. The rules are in `pipeline/privacy
 - Fixes less accurate than 100 m are dropped. Jumps faster than 160 km/h (flights) and
   longer than 30 km or 6 hours are not joined up. Public transport does clear fog: iOS reports buses and cars as the
   same "automotive" activity, so both count.
-- Coordinates are rounded to 4 decimals (about 10 m).
+- Coordinates are rounded to 6 decimals (about 0.1 m). This was 4 (about 10 m), but at
+  that grid the date slider's pieces, which must share their edges exactly, opened
+  hairline gaps in the fog. The rounding was never the real protection: the shapes come
+  from 120 m buffers, 60 m smoothing and a 30 m terrain grid, so the extra decimals
+  carry no GPS detail.
 - Exclusion zones drop every fix inside a circle. A fogged gap in an otherwise explored
   street can itself hint at a place, so keep zones small and rely on the buffer.
 
