@@ -108,8 +108,58 @@ memory. Overpass also limits heavy users: if downloads start failing straight aw
 6. If `timeline` is on, build the area up again one day at a time (local time) and keep
    each day's newly explored piece, tagged with its date only, for the page's date slider.
    Hand-drawn edits count from the first day.
+7. If `viewshed` is on, add what I could see from where I walked (below).
 
 All the numbers are in `privacy.yaml`.
+
+### What I could see (`viewshed.py`)
+
+A summit shows far more than a street, so ground in sight of my walks gets a lighter fog.
+This is a cumulative route viewshed, the "seen area" analysis of landscape planning (US
+Forest Service Scenery Management System), with fuzzy distance zones (Fisher 1994;
+Ogburn 2006).
+
+1. **Terrain**, built once into `data/raw/terrain/salzburg-utm30.npz` (`uv run viewshed.py`,
+   about 100 MB of downloads, 1.5 min) on a 30 m UTM grid:
+   - Copernicus GLO-30. It is a *surface* model: it includes treetops and some buildings.
+   - OpenStreetMap buildings (Protomaps `buildings` layer, z13, from the extract that
+     `build_water.py` makes, else over HTTP) are burned in as blockers at their height
+     (12 m if untagged).
+   - ESA WorldCover 10 m (2021). Where a cell has trees or buildings, the eye is put at
+     ground level: a morphological opening of the surface model (60 m window), lowered
+     at most 30 m. Elsewhere (meadows, rock, summits) the surface itself is the ground.
+2. **Viewpoints:** walking fixes (no `automotive`/`cycling` motion, within 8 km/h) plus a
+   point every 150 m between walked fixes. Not routed gaps or transport. Dropped:
+   - points deep in forest (only tree cover within 30 m), where you see trees;
+   - habitual places: stays of 90 min or more at the same spot on 2 or more days (home,
+     work). A long summit lunch, once, still counts;
+   - repeats in the same 30 m cell.
+3. **Line of sight** from 1.7 m above the ground: rays every 1/500 rad out to 15 km
+   (haze), a cell is seen if its ground rises above everything nearer on the ray (R2
+   algorithm, Franklin & Ray 1994). Distant ground drops for the Earth's curvature less
+   refraction (k = 0.13). About 50 ms per viewpoint.
+4. **Zones** by the nearest distance a cell was seen from: foreground up to 800 m,
+   middleground to 6.5 km, background to 15 km (the Forest Service's ½ and 4 miles).
+   Patches and holes under 0.1 km² are removed (sieve), then the zones are polygonised,
+   smoothed and the explored area cut out. On the page they are fog at 0.4, 0.55 and
+   0.7 opacity (unseen fog is 0.88).
+
+Limits: a 30 m model blurs narrow streets and gorges; buildings in OSM at z13 are merged
+into blocks; vegetation outside forest (hedges, single trees) doesn't block; weather is
+ignored. The `--debug` GeoPackage has `observers` and `seen` layers to check it.
+
+**On the date slider** each cell keeps, per zone, the first day it was seen within that
+distance (patches under the minimum mapping unit merged into their neighbours, as
+above). So a place goes fog → background → middleground → foreground as closer views
+come, and is cleared on the day it's explored. The file holds the map through time as
+`kind=tl` pieces, each with a `state` and the dates it holds it (`from`, `to`), so on any
+day every place is in exactly one piece. They go in their own file,
+`fog-<region>-timeline.geojson`, which the page fetches in the background once the map has drawn, and
+switches on and off by MapLibre feature state (a filter change would re-tile the whole
+source on every step, which was very laggy). They're built from the finest partition (cells
+with the same three dates), simplified together as one coverage
+(`shapely.coverage_simplify`, `slider_simplify_m`), so pieces that meet on a given day
+share their edges and the fill has no seams.
 
 **Known gap:** osmnx's walking network leaves out ways tagged as cycleways. Many shared
 foot and cycle paths in Salzburg are tagged that way, so a route can follow a parallel
@@ -125,6 +175,7 @@ mean downloading the network again with a different osmnx filter in `osm_graph.p
    - `straight`: gaps joined with a straight line because routing failed
    - `rejected_gaps`: why routing failed for those (`reason`)
    - `explored`: the result
+   - `observers` and `seen`: viewpoints and the seen zones (see above)
 2. Make a layer to draw in. In the Catalog pane, right-click the project geodatabase →
    New → Feature Class. Pick **Polyline** for routes or **Polygon** for areas, and add a
    **Text** field called `edit`. Any coordinate system works.

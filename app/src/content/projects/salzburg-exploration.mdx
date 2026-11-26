@@ -41,10 +41,21 @@ OSMnx):
    smooth the result so nearby streets join into areas.
 5. Add any corrections I drew by hand, then subtract the result from the region to get the
    fog.
+6. Standing on a summit, I've seen far more than a street shows me, so ground I could see
+   gets a lighter fog. From every walking point, rays are cast over a 30 m terrain model
+   ([Copernicus GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM))
+   with OpenStreetMap buildings added as walls, out to 15 km. A cell is seen if nothing
+   nearer rises above the line to it, allowing for the Earth's curvature. Among trees and
+   buildings my eye is put at ground level ([ESA WorldCover](https://esa-worldcover.org/)),
+   so a street sees little and a lakeshore sees across the water. The fog then thins by
+   how close I saw it from, using the US Forest Service's scenery distance zones: up to
+   800 m, up to 6.5 km and beyond. This is a cumulative "seen area" analysis, as used in
+   landscape planning and landscape archaeology.
 
 ## Privacy
 
-Only the explored area is published: no individual points, no times of day and no counts of
-how often I was somewhere. For the slider, each part of the map carries the date I first
-explored it. The newest two days are always left out, and the broad buffer means
+Only the explored and seen areas are published: no individual points, no times of day and
+no counts of how often I was somewhere. Places I stay often, like home, are never used as
+viewpoints. For the slider, each part of the map carries the date I first
+saw it (from each distance) and first explored it. The newest two days are always left out, and the broad buffer means
 the map shows neighbourhoods, not exact routes. The rules are in `pipeline/privacy.yaml`.

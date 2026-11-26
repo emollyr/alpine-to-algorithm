@@ -34,9 +34,10 @@ the explored area in km² and the build date. The rules are in `pipeline/privacy
 
 ## Timeline (on trial)
 
-`timeline` in `privacy.yaml` adds a date slider: the explored area is split into pieces by
-the local date (Europe/Vienna) each part was **first** explored, and each piece carries only
-that date. It publishes no times of day, no later visits, and nothing from the last 2 days.
+`timeline` in `privacy.yaml` adds a date slider: the map is split into pieces by the local
+date (Europe/Vienna) each part was **first** explored, and (with the viewshed on) first
+seen within each distance zone. Pieces carry only those dates. It publishes no times of
+day, no later visits, and nothing from the last 2 days.
 
 It still reveals more than the plain map:
 - when I arrived (the first day) and roughly where I started from;
@@ -45,6 +46,21 @@ It still reveals more than the plain map:
 
 Mitigations, if needed: `step: week` (weekly dates only), a longer `time_delay_days`, or
 switching it off. Decide before the site goes live.
+
+## What I could see
+
+`fog.viewshed` in `privacy.yaml` adds a lighter fog over ground in sight of where I walked
+(`pipeline/viewshed.py`; method in `pipeline/README.md`). It publishes three polygons, one
+per distance zone, with their area, and (for the date slider) the first day each part was
+seen within each zone. No viewpoints.
+
+- Only walking fixes are viewpoints: not transport, not routed gaps.
+- Habitual places (90 min or more at the same spot on 2 or more days: home, work) are
+  never viewpoints, so the map doesn't show the view from my window.
+- Exclusion zones and the 2-day delay apply before this step, as for everything else.
+- The seen zones are much coarser than the explored corridor, so they add no location
+  detail. A seen patch can hint at a viewpoint (the summit it was seen from), but every
+  viewpoint is on a walk that is already shown as explored.
 
 ## Filling gaps
 

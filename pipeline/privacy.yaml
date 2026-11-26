@@ -43,6 +43,23 @@ fog:
     max_kmh: { walk: 8, cycle: 30, transit: 160 }  # max speed along the route in the time available
     straight_fallback: true # a gap that can't be routed (trains, motorways) is joined straight
 
+  # What I could see (viewshed.py): a lighter fog over ground in sight of where I walked,
+  # graded by distance. Only walking points count, not transport, routed gaps or places I
+  # stay often (home, work); deep in forest you only see trees.
+  viewshed:
+    enabled: true
+    observer_m: 1.7         # eye height above the ground
+    refraction_k: 0.13      # Earth curvature less refraction (ArcGIS default)
+    max_m: 15000            # haze: nothing further counts as seen
+    spacing_m: 150          # viewpoints along walked stretches
+    zones_m: [800, 6500]    # foreground / middleground limits (US Forest Service scenery zones)
+    forest_radius_m: 30     # skip points with only tree cover this far round
+    ground_window_m: 60     # among trees/buildings the eye is put at ground level found within this
+    building_default_m: 12  # height of OSM buildings without one
+    min_patch_km2: 0.1      # smaller seen patches (and unseen holes) are dropped
+    slider_simplify_m: 60   # outlines of the date slider's pieces (the full map is finer)
+    dwell: { radius_m: 100, minutes: 90, min_days: 2 }  # habitual places: no views from there
+
 # Date slider on the map ("watch it grow"). Publishes the date each part of the map was
 # FIRST explored: no times of day, no later visits, nothing from the last time_delay_days.
 # This is more than the plain map reveals (see docs/adr/0002). step: day or week.

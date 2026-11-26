@@ -329,7 +329,15 @@ def test_timeline_output_has_only_dates(policy):
     line = ing.reproject(LineString([(LON0, LAT0), (LON0, LAT0 + 0.01)]), ing.TO_UTM)
     days, final = ing.timeline([(t, line)], fog, [], TL)
     fc = ing.fog_collection(final, BBOX, 4, days=days)
-    cleared = [f for f in fc["features"] if f["properties"]["kind"] == "cleared"]
-    assert [f["properties"] for f in cleared] == [{"kind": "cleared", "day": "2026-10-01"}]
-    assert fc["timeline"] == [{"day": "2026-10-01", "area_km2": pytest.approx(0.27, abs=0.05)}]
+    tl = [f["properties"] for f in fc["features"] if f["properties"]["kind"] == "tl"]
+    # without viewsheds: fog everywhere, the explored part only until its day
+    assert sorted(tl, key=len) == [
+        {"kind": "tl", "state": "fog"},
+        {"kind": "tl", "state": "fog", "to": "2026-10-01"},
+    ]
+    assert fc["timeline"] == [{"day": "2026-10-01", "area_km2": pytest.approx(0.27, abs=0.05), "seen_km2": 0}]
     assert str(t) not in json.dumps(fc) and "10:17" not in json.dumps(fc)
+    today, slider = ing.split_timeline(fc)
+    assert {f["properties"]["kind"] for f in today["features"]} == {"fog", "explored"}
+    assert today["timeline"] == fc["timeline"]
+    assert [f["id"] for f in slider["features"]] == [0, 1]

@@ -104,11 +104,12 @@ It's built from my phone's location history:
 2. `pipeline/owntracks_ingest.py` reads the history from the Recorder's API.
 3. Gaps between sparse fixes are routed along OpenStreetMap paths and roads, or joined with
    a straight line where there's no route (trains, motorways).
-4. Everything is buffered by 120 m.
+4. Everything is buffered by 120 m. Ground in sight of my walks (a viewshed over the
+   terrain, `pipeline/viewshed.py`) gets a lighter fog, thinner the closer I saw it from.
 5. Only the resulting fog and explored-area polygons are published: no points, no times,
    and nothing from the last 2 days. A date slider (play ▶, or drag) shows the map
-   growing day by day. For that, each explored piece carries the date it was first
-   explored, and nothing more. The `timeline` block in `pipeline/privacy.yaml` turns it
+   growing day by day. For that, each piece carries the dates it was first seen and
+   first explored, and nothing more. The `timeline` block in `pipeline/privacy.yaml` turns it
    off or makes it weekly; it's on trial, see ADR 0002.
 6. CI rebuilds the map every 6 hours.
 
@@ -138,5 +139,6 @@ It's built from my phone's location history:
 
 Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
 2014-2018, provided under COPERNICUS by the EU and ESA) · NOAA NCEI ETOPO 2022 ·
-© OpenStreetMap contributors (ODbL), via Protomaps and Overpass (OSMnx) · Natural Earth.
+© OpenStreetMap contributors (ODbL), via Protomaps and Overpass (OSMnx) · Natural Earth ·
+ESA WorldCover 2021 (CC BY 4.0).
 These are shown in the map's ⓘ control.

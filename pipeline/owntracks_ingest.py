@@ -1,10 +1,17 @@
 """OwnTracks history -> the fog-of-war map for the "Exploring Salzburg" project.
 
 Applies privacy.yaml (see docs/adr/0002-gps-publication.md) and writes
-../app/public/data/fog-<region>.geojson with two features:
+../app/public/data/fog-<region>.geojson with these features:
 
-  kind=fog       the region's bbox minus everything explored (MapLibre fills this)
+  kind=fog       the region's bbox minus everything explored or seen (MapLibre fills this)
+  kind=seen      ground in sight of where I walked (viewshed.py), one per distance
+                 zone (zone=fore|middle|back), minus the explored area; drawn as lighter fog
   kind=explored  the explored area, with area_km2 and the build date
+
+and, with the timeline on, fog-<region>-timeline.geojson for the date slider (fetched
+in the background after the map): kind=tl pieces of the map through time, each with a state
+(fog|back|middle|fore) and the dates it holds it, `from` and `to` (missing: always /
+still). Explored pieces end on the day they were explored.
 
 No points, times or counts are written. The file is gitignored: CI builds it
 fresh before each deploy.
@@ -352,17 +359,67 @@ def to_wgs84(geom, dp: int):
     return shapely.set_precision(reproject(geom, TO_WGS84), 10**-dp)
 
 
-def fog_collection(explored, bbox, dp: int, status: str = "ok", days=()) -> dict:
-    """GeoJSON for the page. Only geometry, area and the build date, plus (if the
-    timeline is on) the date each part was first explored: no times of day or counts.
+def polygonal(g):
+    """Only the polygons of an overlay result (drops stray lines and points)."""
+    parts = [p for p in shapely.get_parts(g) if p.geom_type in ("Polygon", "MultiPolygon") and p.area > 1]
+    return shapely.union_all(parts) if parts else Polygon()
 
-    `days` is timeline() output. Each day's piece becomes a kind=cleared feature with a
-    `day`, and the top-level `timeline` lists the explored area after each day.
+
+def timeline_pieces(seen_pieces, days, explored, region) -> list[tuple[str, str | None, str | None, object]]:
+    """The whole map through time: (state, from day, to day, area), so that on any day
+    every place is in exactly one piece. `seen_pieces` is the seen area's history
+    (viewshed.state_pieces() with day names; empty: everything is fog until explored).
+    Explored ground leaves its piece on the day it was explored (timeline() `days`)."""
+    if not seen_pieces:
+        seen_pieces = [("fog", None, None, region)]
+    cleared = [(d, p) for d, p, _ in days if not p.is_empty]
+    tree = shapely.STRtree([p for _, p in cleared])
+    out = []
+    for state, start, end, g in seen_pieces:
+        g = g.intersection(region)
+        if g.is_empty:
+            continue
+        rest = polygonal(g.difference(explored))
+        if not rest.is_empty:
+            out.append((state, start, end, rest))
+        for i in tree.query(g, predicate="intersects"):
+            day, piece = cleared[i]
+            stop = day if end is None else min(end, day)
+            if start is not None and start >= stop:
+                continue
+            part = polygonal(g.intersection(piece))
+            if not part.is_empty:
+                out.append((state, start, stop, part))
+    return out
+
+
+def active(start, end, day) -> bool:
+    return (start is None or start <= day) and (end is None or end > day)
+
+
+def fog_collection(explored, bbox, dp: int, status: str = "ok", days=(), seen=None, seen_pieces=()) -> dict:
+    """GeoJSON for the page. Only geometry, area and the build date, plus (if the
+    timeline is on) the dates each part changed: no times of day or counts.
+
+    `seen` is viewshed.seen_zones() output, {zone: area}: drawn as lighter fog.
+    `days` is timeline() output; with it, the map through time becomes kind=tl features
+    (timeline_pieces()), and the top-level `timeline` lists the explored and seen area
+    after each day.
     """
     region = reproject(box(*bbox), TO_UTM)
     explored = explored.intersection(region)
-    fog = region.difference(explored)
+    seen = {z: g.intersection(region).difference(explored) for z, g in (seen or {}).items()}
+    seen = {z: g for z, g in seen.items() if not g.is_empty}
+    fog = region.difference(shapely.union_all([explored, *seen.values()]))
     features = [{"type": "Feature", "properties": {"kind": "fog"}, "geometry": mapping(to_wgs84(fog, dp))}]
+    for zone, g in seen.items():
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {"kind": "seen", "zone": zone, "area_km2": round(g.area / 1e6, 1)},
+                "geometry": mapping(to_wgs84(g, dp)),
+            }
+        )
     if not explored.is_empty:
         features.append(
             {
@@ -376,18 +433,36 @@ def fog_collection(explored, bbox, dp: int, status: str = "ok", days=()) -> dict
             }
         )
     steps = []
-    for day, piece, area in days:
-        piece = piece.intersection(region)
-        if not piece.is_empty:
-            geom = to_wgs84(piece, dp)
-            features.append(
-                {"type": "Feature", "properties": {"kind": "cleared", "day": day}, "geometry": mapping(geom)}
-            )
-        steps.append({"day": day, "area_km2": round(area / 1e6, 1)})
+    if days:
+        pieces = timeline_pieces(seen_pieces, days, explored, region)
+        for state, start, end, g in pieces:
+            props = {"kind": "tl", "state": state}
+            if start is not None:
+                props["from"] = start
+            if end is not None:
+                props["to"] = end
+            features.append({"type": "Feature", "properties": props, "geometry": mapping(to_wgs84(g, dp))})
+        for day, _, area in days:
+            seen_m2 = sum(g.area for st, a, b, g in pieces if st != "fog" and active(a, b, day))
+            steps.append({"day": day, "area_km2": round(area / 1e6, 1), "seen_km2": round(seen_m2 / 1e6)})
     fc = {"type": "FeatureCollection", "status": status, "features": features}
     if steps:
         fc["timeline"] = steps
     return fc
+
+
+# Matches the fog-seen layer in app/src/map/layers.ts (the fog itself is 0.88)
+SEEN_OPACITY = {"fore": 0.4, "middle": 0.55, "back": 0.7}
+
+
+def split_timeline(fc: dict) -> tuple[dict, dict]:
+    """(today's map, the date slider's pieces). The slider's file is much bigger, so the
+    page fetches it in the background after drawing the map. Its features get numeric ids,
+    so the page can switch them on and off by day (MapLibre feature state) without
+    re-tiling."""
+    tl = [f for f in fc["features"] if f["properties"]["kind"] == "tl"]
+    main = {**fc, "features": [f for f in fc["features"] if f["properties"]["kind"] != "tl"]}
+    return main, {"type": "FeatureCollection", "features": [{**f, "id": i} for i, f in enumerate(tl)]}
 
 
 def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> None:
@@ -400,11 +475,15 @@ def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> No
     ax.set_facecolor("#2f5d3a")
     for feat in fc["features"]:
         geom = shapely.geometry.shape(feat["geometry"])
-        if feat["properties"]["kind"] == "cleared":
-            continue  # timeline pieces: the explored outline already covers them
+        kind = feat["properties"]["kind"]
+        if kind == "tl":
+            continue  # the map through time: the final map is drawn from the rest
         for poly in getattr(geom, "geoms", [geom]):
-            if feat["properties"]["kind"] == "fog":
+            if kind == "fog":
                 ax.add_patch(patch(poly, facecolor="#e6dcc0", alpha=0.9, edgecolor="none"))
+            elif kind == "seen":
+                alpha = SEEN_OPACITY[feat["properties"]["zone"]]
+                ax.add_patch(patch(poly, facecolor="#e6dcc0", alpha=alpha, edgecolor="none"))
             else:
                 ax.add_patch(patch(poly, facecolor="none", edgecolor="#d4772e", linewidth=0.6))
     colours = {"walk": "#1f5fbf", "cycle": "#7a3fbf", "transit": "#bf1f5f"}
@@ -412,9 +491,10 @@ def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> No
         for part in getattr(line, "geoms", [line]):
             xs, ys = reproject(part, TO_WGS84).xy
             ax.plot(xs, ys, color=colours[mode], linewidth=0.5)
-    explored = [f for f in fc["features"] if f["properties"]["kind"] == "explored"]
+    explored = [f for f in fc["features"] if f["properties"]["kind"] in ("explored", "seen")]
     if explored:
-        minx, miny, maxx, maxy = shapely.geometry.shape(explored[0]["geometry"]).bounds
+        shown = shapely.union_all([shapely.geometry.shape(f["geometry"]) for f in explored])
+        minx, miny, maxx, maxy = shown.bounds
         pad = 0.01
         ax.set_xlim(minx - pad, maxx + pad)
         ax.set_ylim(miny - pad, maxy + pad)
@@ -425,7 +505,7 @@ def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> No
     print(f"preview -> {out}", file=sys.stderr)
 
 
-def write_debug(out: Path, paths, routes, rejected, explored, straight=()) -> None:
+def write_debug(out: Path, paths, routes, rejected, explored, straight=(), eyes=(), seen=None) -> None:
     """Review layers for ArcGIS Pro / QGIS (UTM 33N). No timestamps."""
     import geopandas as gpd
 
@@ -451,6 +531,10 @@ def write_debug(out: Path, paths, routes, rejected, explored, straight=()) -> No
             {"mode": [m for m, _ in straight]}, geometry=[s for _, s in straight], crs=UTM_33N
         ),
         "explored": gpd.GeoDataFrame(geometry=[explored], crs=UTM_33N),
+        "observers": gpd.GeoDataFrame(geometry=[Point(p) for p in eyes], crs=UTM_33N),
+        "seen": gpd.GeoDataFrame(
+            {"zone": list((seen or {}).keys())}, geometry=list((seen or {}).values()), crs=UTM_33N
+        ),
     }
     for name, gdf in layers.items():
         if len(gdf):
@@ -469,6 +553,38 @@ def load_routers(region: str) -> dict:
         except Exception as e:  # Overpass down, etc.: publish what can be filled
             print(f"WARNING: no OSM {kind} graph ({type(e).__name__}); its gaps stay fogged", file=sys.stderr)
     return routers
+
+
+def seen_area(fixes: list[Fix], fog: dict, tl: dict) -> tuple[dict, list, list]:
+    """({zone: area seen}, viewpoints, the seen area through time for the slider (see
+    timeline_pieces())); all empty if switched off or the terrain can't be loaded."""
+    vs = fog.get("viewshed") or {}
+    if not vs.get("enabled"):
+        return {}, [], []
+    import viewshed
+
+    try:
+        terrain = viewshed.load_terrain(fog["region"], region_bbox(fog["region"]), vs, TO_UTM)
+    except Exception as e:  # a download failed: publish without the seen tier
+        print(f"WARNING: no terrain for viewsheds ({type(e).__name__}: {e})", file=sys.stderr)
+        return {}, [], []
+    tz = tl.get("timezone", "Europe/Vienna")
+
+    def day(t):
+        return day_of(t, tz, tl.get("step", "day"))
+
+    eyes = viewshed.observer_points(fixes, fog, vs, terrain, day)
+    names = sorted({day(w) for _, _, w in eyes})
+    number = {d: i for i, d in enumerate(names)}
+    first = viewshed.first_seen(terrain, [(x, y, number[day(w)]) for x, y, w in eyes], vs)
+    first = viewshed.clean_first_seen(first, terrain.transform, vs)
+    pieces = []
+    if tl.get("enabled"):
+        pieces = [
+            (state, None if a is None else names[a], None if b is None else names[b], g)
+            for state, a, b, g in viewshed.state_pieces(first, terrain.transform, vs.get("slider_simplify_m"))
+        ]
+    return viewshed.seen_zones(first, terrain.transform), [(x, y) for x, y, _ in eyes], pieces
 
 
 def main():
@@ -491,6 +607,7 @@ def main():
     out = OUT_DIR / f"fog-{fog['region']}.geojson"
     routes: list[tuple[str, LineString]] = []
     straight: list[tuple[str, LineString]] = []
+    tl = policy.get("timeline") or {}
 
     cfg = owntracks_client.config()
     if cfg is None:
@@ -525,13 +642,13 @@ def main():
             + list(zip(straight_t, [s for _, s in straight], strict=True))
             + [(None, line) for line in add_lines]
         )
-        tl = policy.get("timeline") or {}
         days = []
         if tl.get("enabled"):
             days, explored = timeline(timed, fog, add_areas, tl)
         else:
             explored = explored_area([line for _, line in timed], fog, add_areas)
-        fc = fog_collection(explored, bbox, dp, days=days)
+        seen, eyes, seen_pieces = seen_area(fixes, fog, tl)
+        fc = fog_collection(explored, bbox, dp, days=days, seen=seen, seen_pieces=seen_pieces)
 
         area = next(
             (f["properties"]["area_km2"] for f in fc["features"] if f["properties"]["kind"] == "explored"), 0
@@ -548,13 +665,23 @@ def main():
                 file=sys.stderr,
             )
         print(f"{area} km2 explored", file=sys.stderr)
+        if seen:
+            zones = {
+                f["properties"]["zone"]: f["properties"]["area_km2"]
+                for f in fc["features"]
+                if f["properties"]["kind"] == "seen"
+            }
+            print(f"seen from {len(eyes)} viewpoints (km2): {zones}", file=sys.stderr)
         if days:
             print(f"timeline: {len(days)} {tl['step']}s, {days[0][0]} to {days[-1][0]}", file=sys.stderr)
         if a.debug:
-            write_debug(Path(a.debug), paths, routes, rejected, explored, straight)
+            write_debug(Path(a.debug), paths, routes, rejected, explored, straight, eyes, seen)
 
-    out.write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")
-    print(f"-> {out} ({out.stat().st_size // 1024} kB)", file=sys.stderr)
+    fc, tl_fc = split_timeline(fc)
+    tl_out = out.with_name(f"{out.stem}-timeline.geojson")
+    for path, data in ((out, fc), (tl_out, tl_fc)):
+        path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+        print(f"-> {path} ({path.stat().st_size // 1024} kB)", file=sys.stderr)
     if a.preview:
         preview(fc, a.preview, routes + straight)
 

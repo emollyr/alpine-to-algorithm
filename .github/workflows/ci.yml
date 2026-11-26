@@ -25,7 +25,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Pipeline tests
         working-directory: pipeline
-        run: uv run --group dev pytest -q test_owntracks_ingest.py
+        run: uv run --group dev pytest -q test_owntracks_ingest.py test_viewshed.py
 
   # Publishes to GitHub Pages after every green push to main. Off until the repo
   # variable DEPLOY_PAGES is "true" (Settings > Pages > Source: GitHub Actions first).
@@ -58,6 +58,12 @@ jobs:
         with:
           path: data/raw/osm
           key: osm-graphs-${{ hashFiles('pipeline/osm_graph.py', 'pipeline/regions.json') }}-${{ steps.month.outputs.ym }}
+      # Terrain for the "seen" fog (pipeline/viewshed.py: DEM, WorldCover, OSM buildings).
+      # Public data only, no locations; a miss rebuilds it (~100 MB of downloads).
+      - uses: actions/cache@v4
+        with:
+          path: data/raw/terrain
+          key: terrain-${{ hashFiles('pipeline/viewshed.py', 'pipeline/regions.json') }}-${{ steps.month.outputs.ym }}
       # Fetches location history with the repo secrets and writes only the sanitised
       # app/public/data/fog-salzburg.geojson (docs/adr/0002). Fails the deploy if the
       # Recorder can't be reached, so the live site keeps its last good map. If only

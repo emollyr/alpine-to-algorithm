@@ -68,6 +68,7 @@ export const ATTRIBUTION = {
     "Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA",
   etopo: "ETOPO 2022 (NOAA NCEI)",
   osm: "© OpenStreetMap contributors",
+  worldcover: "ESA WorldCover 2021 (CC BY 4.0)",
   naturalEarth: "Natural Earth",
 };
 
@@ -167,32 +168,60 @@ const byZoom = (z10: number, z15: number) =>
   ] as ExpressionSpecification;
 
 /**
- * Fog of war (pipeline/owntracks_ingest.py → fog-<region>.geojson): a fill over
- * everything not yet explored, and a wide blurred line of the same colour along the
- * explored area's edge so the fog thins out instead of stopping at a hard line.
- *
- * With `day` (the timeline slider, YYYY-MM-DD), the fog also covers every piece first
- * explored after that day (kind=cleared features). The pieces fit together exactly, so
- * the fill has no seams; the feather is hidden, since it would also run along the
- * joins between pieces.
+ * How much fog is left (pipeline/owntracks_ingest.py → fog-<region>.geojson): nearly
+ * opaque where I've seen nothing, thinner over ground I could see from my walks, the
+ * more so the closer I saw it from (pipeline/viewshed.py), like haze.
  */
-export const fogLayersAt = (day?: string): LayerProps[] => [
+const FOG_OPACITY: ExpressionSpecification = [
+  "match",
+  ["coalesce", ["get", "zone"], ["get", "state"]],
+  "fore",
+  0.4,
+  "middle",
+  0.55,
+  "back",
+  0.7,
+  0.88,
+];
+
+/** 0 for features with feature state "hidden" (see FogMap), else `opacity` */
+const unlessHidden = (
+  opacity: ExpressionSpecification | number,
+): ExpressionSpecification => [
+  "case",
+  ["boolean", ["feature-state", "hidden"], false],
+  0,
+  opacity,
+];
+
+/**
+ * Fog of war, today's map: one fill over the never-seen fog and the seen zones, plus a
+ * wide blurred line of the fog colour along the explored area's edge so the fog thins
+ * out instead of stopping at a hard line.
+ *
+ * While the date slider is in use these are hidden by feature state, not by hiding the
+ * layers: a hidden layer has no tiles, so showing it again leaves a frame or two with
+ * no fog at all. Feature state flips in the same frame as the slider's pieces.
+ */
+export const fogLayers: LayerProps[] = [
   {
     id: "fog-fill",
     type: "fill",
-    filter: day
-      ? ["any", kindOf("fog"), ["all", kindOf("cleared"), [">", ["get", "day"], day]]]
-      : kindOf("fog"),
-    paint: { "fill-color": FOG, "fill-opacity": 0.88, "fill-antialias": false },
+    filter: ["any", kindOf("fog"), kindOf("seen")],
+    paint: {
+      "fill-color": FOG,
+      "fill-opacity": unlessHidden(FOG_OPACITY),
+      "fill-antialias": false,
+    },
   },
   {
     id: "fog-feather",
     type: "line",
     filter: kindOf("explored"),
-    layout: { "line-join": "round", visibility: day ? "none" : "visible" },
+    layout: { "line-join": "round" },
     paint: {
       "line-color": FOG,
-      "line-opacity": 0.7,
+      "line-opacity": unlessHidden(0.7),
       // ~40 px at z15 is ~130 m: half of it reaches into the 120 m cleared corridor
       "line-width": byZoom(2, 40),
       "line-blur": byZoom(2, 40),
@@ -200,8 +229,39 @@ export const fogLayersAt = (day?: string): LayerProps[] => [
   },
 ];
 
-/** The full map, as it is today */
-export const fogLayers = fogLayersAt();
+/**
+ * The date slider (fog-<region>-timeline.geojson): pieces of the map through time,
+ * each with a state (fog, or a seen zone) and the dates it holds it. On any day each
+ * place is in exactly one piece, and they fit together exactly, so the fill has no
+ * seams. Which pieces show is a feature state ("on"), set per day by FogMap: changing
+ * it only repaints, where changing a filter would re-tile the whole source each step.
+ */
+export const timelineLayers: LayerProps[] = [
+  {
+    id: "fog-timeline",
+    type: "fill",
+    paint: {
+      "fill-color": FOG,
+      "fill-opacity": [
+        "case",
+        ["boolean", ["feature-state", "on"], false],
+        FOG_OPACITY,
+        0,
+      ],
+      "fill-antialias": false,
+    },
+  },
+];
+
+/** Whether a timeline piece is in force on `day` (YYYY-MM-DD): from <= day < to */
+export function pieceOnDay(
+  p: { from?: string; to?: string } | null,
+  day: string,
+): boolean {
+  return (
+    !!p && (p.from === undefined || p.from <= day) && (p.to === undefined || p.to > day)
+  );
+}
 
 const isPolygon: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
 const isLine: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];
