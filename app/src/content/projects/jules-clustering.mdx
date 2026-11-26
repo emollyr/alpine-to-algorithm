@@ -25,7 +25,7 @@ import runoffClustersMeans from "@/assets/projects/jules/runoff-clusters-means.p
 
 With Tesfaye Gintamo, August to December 2024.
 
-Fresh off my Honour's course in Applied Spatial Data Analytics, this project is my first time applying time series analysis and machine learning techniques to spatial data. This work was done under the African Climate and Development Initiative (ACDI), an interdisciplinary institude at the University of Cape Town that works to supporting climate resilient development across Africa.
+Fresh off my Honour's course in Applied Spatial Data Analytics, this project is my first time applying time series analysis and machine learning techniques to spatial data. This work was done under the [African Climate and Development Initiative (ACDI)](https://acdi.uct.ac.za/), an interdisciplinary institude at the University of Cape Town that supports climate resilient development across Africa.
 
 ## Question
 
@@ -39,14 +39,10 @@ Gridded output from the JULES land surface model, with vegetation parameters twe
 - **Subsurface runoff**, in mm s⁻¹: water draining out of the bottom of the soil
   column. The figures show it in mm per year, which gives readable numbers.
 
-JULES stamps each period with the date at its *end*, so the annual value dated
-1 January 1980 is the average for 1979. My original figures used the stamped dates,
-which put every year one year late. The figures here are corrected.
-
 The model output came as NetCDF files. I read them into R with `tidync` and turned
 each variable into a long data frame (one row per grid cell and time step), which is
-easier to model and plot than the gridded arrays. I also exported GeoTIFFs for use in
-ArcGIS Pro by Tesfaye Gintamo.
+easier to model and plot than the gridded arrays. I also exported the data as GeoTIFFs, for Tesfaye Gintamo to analyse in
+ArcGIS Pro.
 
 <Timelapse
   src={soilMoisture}
