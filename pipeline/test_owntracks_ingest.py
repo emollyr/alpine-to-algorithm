@@ -271,3 +271,22 @@ def test_unroutable_gaps_are_joined_straight(policy):
     assert [(m, line.length) for m, line in joined] == [("transit", 3000.0)]
     gf["straight_fallback"] = False
     assert ing.straight_fallback([(train, "no route")], gf) == []
+
+
+def test_edits_can_be_split_across_files(tmp_path):
+    line = {
+        "type": "Feature",
+        "properties": {"edit": "add"},
+        "geometry": {"type": "LineString", "coordinates": [[LON0, LAT0], [LON0, LAT0 + 0.01]]},
+    }
+    area = {
+        "type": "Feature",
+        "properties": {"edit": "no-fill"},
+        "geometry": box(LON0, LAT0, LON0 + 0.01, LAT0 + 0.01).__geo_interface__,
+    }
+    files = []
+    for name, feat in (("fog_edits.geojson", line), ("fog_edits_areas.geojson", area)):
+        files.append(tmp_path / name)
+        files[-1].write_text(json.dumps({"type": "FeatureCollection", "features": [feat]}))
+    lines, areas, no_fill = ing.load_edits(files)
+    assert len(lines) == 1 and areas == [] and not no_fill.is_empty

@@ -25,8 +25,8 @@ the explored area in km² and the build date. The rules are in `pipeline/privacy
 - No points, timestamps, speeds, or counts of how often I was somewhere.
 - Paths are buffered by 120 m and smoothed, so the map shows neighbourhoods, not routes.
 - The newest 2 days are never used, so the map doesn't show where I am now.
-- Lone fixes and fixes less accurate than 100 m don't clear fog. Neither does anything
-  faster than 160 km/h. Public transport does clear fog: iOS reports buses and cars as the
+- Fixes less accurate than 100 m are dropped. Jumps faster than 160 km/h (flights) and
+  longer than 30 km or 6 hours are not joined up. Public transport does clear fog: iOS reports buses and cars as the
   same "automotive" activity, so both count.
 - Coordinates are rounded to 4 decimals (about 10 m).
 - Exclusion zones drop every fix inside a circle. A fogged gap in an otherwise explored
@@ -38,9 +38,10 @@ The phone logs sparsely, so consecutive fixes can be kilometres apart. Jumps ove
 routed along OpenStreetMap (`pipeline/osm_graph.py`, downloaded once from Overpass and
 cached; routing runs locally, so no location is sent to an outside service):
 
-- One network for every mode: footpaths, trails and all roads except motorways. Buses run
-  on those roads, and train lines usually run close enough to one at the 120 m buffer.
-  Railways could be added later for the rest.
+- One network for every mode: footpaths, trails and all roads except motorways (osmnx's
+  "walk" network). Buses run on those roads. It lacks railways, motorways and, a known gap,
+  ways tagged as cycleways, which include many shared foot and cycle paths in Salzburg.
+  A route can then follow a parallel street. Downloading a wider network would fix that.
 - Each fix joins the network at the nearest point on the nearest path, not the nearest
   junction (mountain trails can run a kilometre between junctions).
 - A route is kept if it could be covered in the time between the fixes (walking 8 km/h,
@@ -52,7 +53,8 @@ cached; routing runs locally, so no location is sent to an outside service):
 - Routes are recomputed every run and never stored. They follow rule changes and leave
   nothing in git.
 
-Hand corrections live in `pipeline/fog_edits.geojson`, which is committed. `edit: "add"`
+Hand corrections live in `pipeline/fog_edits*.geojson` (one or more files), which are
+committed. `edit: "add"`
 lines or areas clear fog, for example a hike the phone missed. `edit: "no-fill"` areas
 remove routed gaps, for example a route over the wrong ridge. The file holds geometry only,
 with no times.

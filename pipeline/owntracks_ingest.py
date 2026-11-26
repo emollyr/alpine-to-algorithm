@@ -18,7 +18,7 @@ Usage:
 Gaps between fixes (the phone logs sparsely) are filled by routing along
 OpenStreetMap paths, trails, roads and railways (osm_graph.py), within the
 plausibility limits in privacy.yaml. Corrections drawn by hand live in
-fog_edits.geojson: edit=add (lines/areas to clear) and edit=no-fill (areas where
+fog_edits*.geojson: edit=add (lines/areas to clear) and edit=no-fill (areas where
 routed gaps are clipped away).
 
 Without OwnTracks settings (e.g. a pull-request build) it writes an all-fog
@@ -50,7 +50,7 @@ HERE = Path(__file__).resolve().parent
 OUT_DIR = HERE.parent / "app" / "public" / "data"
 POLICY_FILE = HERE / "privacy.yaml"
 REGIONS_FILE = HERE / "regions.json"
-EDITS_FILE = HERE / "fog_edits.geojson"
+EDITS_GLOB = "fog_edits*.geojson"  # hand corrections, see load_edits()
 DEBUG_FILE = HERE.parent / "data" / "processed" / "fog-debug.gpkg"
 UTM_33N = "EPSG:32633"  # metres, covers Salzburg
 TO_UTM = Transformer.from_crs("EPSG:4326", UTM_33N, always_xy=True)
@@ -223,29 +223,34 @@ def straight_fallback(rejected: list[tuple[Gap, str]], gf: dict) -> list[tuple[s
     ]
 
 
-def load_edits(path: Path = EDITS_FILE) -> tuple[list, list, object]:
-    """Molly's corrections (fog_edits.geojson, WGS84) in metres.
+def load_edits(files: Path | list[Path] | None = None) -> tuple[list, list, object]:
+    """Molly's corrections, in metres. By default every pipeline/fog_edits*.geojson
+    (WGS84): ArcGIS keeps lines and areas in separate layers, so they can be exported
+    to separate files, e.g. fog_edits.geojson and fog_edits_areas.geojson.
 
     Returns (lines to add, areas to add, union of no-fill areas).
     """
-    if not path.exists():
-        return [], [], Polygon()
-    fc = json.loads(path.read_text(encoding="utf-8"))
+    if files is None:
+        files = sorted(HERE.glob(EDITS_GLOB))
+    elif isinstance(files, Path):
+        files = [files]
     add_lines, add_areas, no_fill = [], [], []
-    for feat in fc.get("features", []):
-        if not feat.get("geometry"):
-            continue
-        geom = reproject(shapely.geometry.shape(feat["geometry"]), TO_UTM)
-        edit = (feat.get("properties") or {}).get("edit")
-        if edit == "add":
-            (add_areas if geom.geom_type in ("Polygon", "MultiPolygon") else add_lines).append(geom)
-        elif edit == "no-fill":
-            no_fill.append(geom)
-        else:
-            print(
-                f"{path.name}: ignoring a feature with edit={edit!r} (use 'add' or 'no-fill')",
-                file=sys.stderr,
-            )
+    for path in files:
+        fc = json.loads(path.read_text(encoding="utf-8"))
+        for feat in fc.get("features", []):
+            if not feat.get("geometry"):
+                continue
+            geom = reproject(shapely.geometry.shape(feat["geometry"]), TO_UTM)
+            edit = (feat.get("properties") or {}).get("edit")
+            if edit == "add":
+                (add_areas if geom.geom_type in ("Polygon", "MultiPolygon") else add_lines).append(geom)
+            elif edit == "no-fill":
+                no_fill.append(geom)
+            else:
+                print(
+                    f"{path.name}: ignoring a feature with edit={edit!r} (use 'add' or 'no-fill')",
+                    file=sys.stderr,
+                )
     return add_lines, add_areas, shapely.union_all(no_fill) if no_fill else Polygon()
 
 

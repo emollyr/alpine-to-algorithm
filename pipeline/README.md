@@ -41,7 +41,8 @@ existing file, without downloading the DEM again.
 
 `build_water.py` needs the `pmtiles` CLI on PATH or in `../data/raw/tools/`
 (https://github.com/protomaps/go-pmtiles/releases). `--skip-extract` reuses the
-last extract in `../data/processed/`.
+last extract in `../data/processed/`. `build_paths.py` cuts the footpaths for the
+fog-of-war map out of that same extract, so run `build_water.py` first.
 
 ## Checking by eye
 
@@ -57,32 +58,86 @@ uv run --group dev preview_bands.py ../app/public/data/bands-salzburg.geojson ou
 
 ## OwnTracks (fog-of-war map)
 
-`owntracks_ingest.py` reads location history through `owntracks_client.py` and writes only
-the explored area and its fog (rules: `privacy.yaml`, decision: `docs/adr/0002-gps-publication.md`).
-It needs `OWNTRACKS_*` settings in the environment or `../.env` (copy `../.env.example`);
-without them it writes an all-fog placeholder. Finished months are cached in
-`../data/raw/owntracks/`; `--refresh` fetches them again.
+The "Exploring Salzburg" project page shows Salzburg covered in fog, except where I have
+been. The rules for what is published are in `privacy.yaml`; the reasoning is in
+`../docs/adr/0002-gps-publication.md`.
 
-Gaps between fixes are routed along OpenStreetMap (`osm_graph.py`). The first run
-downloads the region's `foot` network (paths, trails and roads) from Overpass into
-`../data/raw/osm/`, which takes several minutes. `uv run osm_graph.py --refresh` downloads
-them again. Plausibility limits are in `privacy.yaml` under `gap_fill`.
+| Script | Does |
+|--------|------|
+| `owntracks_client.py` | Reads location history from the OwnTracks Recorder API, one month per request, asking only for position, time, accuracy, speed and motion. Finished months are cached in `../data/raw/owntracks/` |
+| `osm_graph.py` | Downloads the OpenStreetMap path network for the region (Overpass, through osmnx) and caches it as a compact `../data/raw/osm/salzburg-foot.npz`. Routes between two points on it |
+| `owntracks_ingest.py` | Turns the history into `../app/public/data/fog-salzburg.geojson`: the fog and the explored area, nothing else |
+
+### Settings
+
+The Recorder settings (`OWNTRACKS_URL`, `OWNTRACKS_USER`, `OWNTRACKS_DEVICE`,
+`OWNTRACKS_PASSWORD`) come from the environment or from `../.env` (copy `../.env.example`;
+`.env` is gitignored). In CI they are repository secrets. Without them the script writes
+an all-fog placeholder, and the page says there is no data yet.
+
+### Running
 
 ```bash
-uv run owntracks_ingest.py
-uv run --group dev owntracks_ingest.py --preview out.png
-uv run owntracks_ingest.py --debug     # review layers -> ../data/processed/fog-debug.gpkg
-uv run --group dev pytest
+uv run owntracks_ingest.py                                    # fetch (cached months reused) and write
+uv run owntracks_ingest.py --refresh                          # fetch every month again
+uv run --group dev owntracks_ingest.py --preview out.png      # also draw a PNG
+uv run owntracks_ingest.py --debug                            # also write review layers (below)
+uv run osm_graph.py                                           # just download the path network
+uv run --group dev pytest                                     # tests (no network needed)
 ```
 
-**Reviewing and correcting in ArcGIS Pro (or QGIS):**
-1. Run with `--debug` and add `fog-debug.gpkg` to a map. It has these layers:
-   - `gps_paths`
-   - `routes` (with `mode`: walk, cycle or transit)
-   - `rejected_gaps` (with `reason`)
-   - `explored`
-2. Draw corrections in a line or polygon layer with a text field `edit`:
-   - `add`: clear fog along a line (buffered like a path) or over an area.
-   - `no-fill`: remove routed gaps inside the area. Real GPS there still counts.
-3. Export it with **Features To JSON**, ticking *Output to GeoJSON* and *Project to WGS_1984*,
-   and save it over `fog_edits.geojson`. The file is committed; it holds geometry only.
+The first run downloads the path network, which takes about 25 minutes and a lot of
+memory. Overpass also limits heavy users: if downloads start failing straight away with
+"connection reset", wait an hour. Later runs load the cached network in seconds.
+`uv run osm_graph.py --refresh` downloads it again.
+
+### How the explored area is built
+
+1. Drop fixes from the last 2 days, fixes less accurate than 100 m, and anything outside
+   the region.
+2. Join fixes less than 300 m apart with straight lines.
+3. Route longer jumps, up to 30 km and 6 hours, along the path network. The network is
+   footpaths, trails and every road except motorways. Each fix joins the nearest point on
+   the nearest path. A route is kept if it could be covered in the time between the fixes:
+   walking 8 km/h, cycling 30, transit 160. Transit routes must also stay within 1.6 times
+   the straight line.
+4. Join jumps that can't be routed with a straight line, so consecutive fixes are always
+   connected. These are mostly trains and motorways.
+5. Add the hand corrections (below). Buffer everything by 120 m, smooth it and subtract it
+   from the region.
+
+All the numbers are in `privacy.yaml`.
+
+**Known gap:** osmnx's walking network leaves out ways tagged as cycleways. Many shared
+foot and cycle paths in Salzburg are tagged that way, so a route can follow a parallel
+street instead of the path you walked. Including cycleways, railways and motorways would
+mean downloading the network again with a different osmnx filter in `osm_graph.py`.
+
+### Reviewing and correcting in ArcGIS Pro (or QGIS)
+
+1. Run `uv run owntracks_ingest.py --debug`, then add `../data/processed/fog-debug.gpkg` to
+   a map (Map → Add Data). Its layers have no timestamps:
+   - `gps_paths`: fixes joined into paths
+   - `routes`: gaps routed along the network, with `mode` (walk, cycle or transit)
+   - `straight`: gaps joined with a straight line because routing failed
+   - `rejected_gaps`: why routing failed for those (`reason`)
+   - `explored`: the result
+2. Make a layer to draw in. In the Catalog pane, right-click the project geodatabase →
+   New → Feature Class. Pick **Polyline** for routes or **Polygon** for areas, and add a
+   **Text** field called `edit`. Any coordinate system works.
+3. Draw. Edit → Create, click along the route, double-click (or F2) to finish. Set `edit`
+   in the Attributes pane:
+   - `add`: clear fog along a line (buffered like a path) or over a whole area.
+   - `no-fill`: an area where routed gaps are removed, for example a route that went over
+     the wrong ridge. Real GPS inside it still counts.
+
+   Then Edit → Save.
+4. Export with the **Features To JSON** tool, ticking *Output to GeoJSON* and
+   *Project to WGS_1984*, to a file in this folder named `fog_edits*.geojson`. Every file
+   matching that name is read, so lines and areas can be kept separately, for example
+   `fog_edits.geojson` and `fog_edits_areas.geojson`. Commit them: they hold geometry only.
+5. Run `owntracks_ingest.py` again.
+
+Without ArcGIS, [geojson.io](https://geojson.io) works too. Draw a feature, give it an
+`edit` property, and save as GeoJSON. It's a public website, so whatever you draw is sent
+to it.

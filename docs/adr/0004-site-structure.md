@@ -38,5 +38,6 @@ links, so they work as deep links (`/#salzburg`) and without JavaScript.
 ## Privacy
 
 No email address on the site; LinkedIn is the contact route. Photo EXIF (including GPS) is
-stripped before photos are added. Location data stays in `pipeline/` until its own ADR sets
-the rules for what is published.
+stripped before photos are added. Location data is published only as
+[ADR 0002](0002-gps-publication.md) allows: a fog-of-war map's explored area, built in
+`pipeline/` and never as raw points.

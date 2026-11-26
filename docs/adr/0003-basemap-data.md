@@ -14,6 +14,10 @@ All map data is pre-built by `pipeline/` and served as static files from `app/pu
   build, extracted to the regions and filtered to the `water` layer → `water.pmtiles`, read
   with HTTP range requests through the `pmtiles` protocol. Natural Earth rivers and lakes
   cover the zoomed-out flight.
+- **Footpaths** (fog-of-war map only): the `roads` layer's paths, tracks, steps and
+  cycleways for Salzburg, cut from the same Protomaps extract into `paths.pmtiles`
+  (`pipeline/build_paths.py`). They are drawn under the fog, so trails show clearly where
+  explored and faintly elsewhere.
 - **Colour** is by absolute elevation (`LAND_RAMP` / `SEA_RAMP` in `app/src/map/layers.ts`),
   so the world and regional layers match where they meet.
 - Band edges come from marching squares (contourpy), not pixel boundaries.
