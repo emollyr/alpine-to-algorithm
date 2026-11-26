@@ -1,6 +1,44 @@
-# GPS publication policy. NOT DECIDED YET. Nothing from OwnTracks is published
-# until this file is filled in and reviewed.
-policy: undecided
+# GPS publication policy (docs/adr/0002-gps-publication.md), applied by owntracks_ingest.py.
+# Only a broad "explored area" polygon is published: no points, no times, no counts.
+# DRAFT: review the map before the site goes live.
+policy: explored-area-only
+
+# Points within these circles are dropped before anything is drawn.
+# A fogged gap in an otherwise explored street can itself hint at the place, so keep
+# the radius small and let the broad buffer below hide the rest.
 exclusion_zones: []      # [{name, lat, lon, radius_m}]
-time_delay_days: null
-coordinate_rounding_dp: null
+
+# Nothing newer than this is used, so the map never shows where I am right now.
+time_delay_days: 2
+
+# Output coordinates rounded to this many decimals (4 dp is about 10 m).
+coordinate_rounding_dp: 4
+
+# How "explored" is drawn (metres unless noted)
+fog:
+  region: salzburg          # bbox from regions.json; points outside it are ignored
+  buffer_m: 120             # cleared corridor either side of a path
+  smooth_m: 60              # closing (grow then shrink): fills small gaps between nearby paths
+  simplify_m: 15
+  min_hole_m2: 5000         # fog islands smaller than this inside explored area are cleared
+  max_accuracy_m: 100       # drop fixes less accurate than this
+  max_jump_m: 300           # fixes closer than this are joined with a straight line
+  min_path_fixes: 2         # lone fixes don't make a path (gaps still connect them)
+  max_speed_kmh: 160        # fixes or jumps faster than this (flights) are ignored
+  exclude_motion: []        # iOS motion activities that don't clear fog ([automotive] = no transport)
+
+  # Longer jumps (the phone logs sparsely) are routed along OpenStreetMap
+  # (osm_graph.py): paths, trails and roads (no motorways), for every mode.
+  gap_fill:
+    enabled: true
+    max_m: 30000            # longer jumps are left as fog
+    max_hours: 6
+    # The main test is time: a route must be coverable at max_kmh in the time between
+    # the fixes. Walking and cycling have no detour limit (mountain trails zig-zag);
+    # transit does, since at train speeds almost any route passes the time test.
+    max_detour: { transit: 1.6 }  # reject routes longer than this x the straight line...
+    detour_slack_m: 500     # ...or the straight line + this, whichever is more
+    cycle_above_kmh: 8      # straight-line speed that makes a gap cycling...
+    transit_above_kmh: 25   # ...or transit (also any 'automotive' motion)
+    max_kmh: { walk: 8, cycle: 30, transit: 160 }  # max speed along the route in the time available
+    straight_fallback: true # a gap that can't be routed (trains, motorways) is joined straight

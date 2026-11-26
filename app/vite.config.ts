@@ -15,6 +15,16 @@ export default defineConfig({
     { enforce: "pre", ...mdx({ remarkPlugins: [remarkFrontmatter] }) },
     react({ include: /\.(mdx|tsx?)$/ }),
     sitePages(process.env.SITE_URL),
+    {
+      // OneDrive briefly locks files while syncing them; the file watcher's EBUSY error
+      // is unhandled by default and kills the dev server. Log it and carry on.
+      name: "tolerate-locked-files",
+      configureServer(server) {
+        server.watcher.on("error", (err) =>
+          server.config.logger.warn(`file watcher: ${String(err)}`),
+        );
+      },
+    },
   ],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: {

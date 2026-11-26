@@ -152,6 +152,47 @@ export const worldWaterLayers: LayerProps[] = [
   },
 ];
 
+/** Unexplored land on the fog-of-war map: the papercut's pale paper, nearly opaque */
+const FOG = "rgb(230,220,192)";
+const kindOf = (kind: string): ExpressionSpecification => ["==", ["get", "kind"], kind];
+const byZoom = (z10: number, z15: number) =>
+  [
+    "interpolate",
+    ["exponential", 2],
+    ["zoom"],
+    10,
+    z10,
+    15,
+    z15,
+  ] as ExpressionSpecification;
+
+/**
+ * Fog of war (pipeline/owntracks_ingest.py → fog-<region>.geojson): a fill over
+ * everything not yet explored, and a wide blurred line of the same colour along the
+ * explored area's edge so the fog thins out instead of stopping at a hard line.
+ */
+export const fogLayers: LayerProps[] = [
+  {
+    id: "fog-fill",
+    type: "fill",
+    filter: kindOf("fog"),
+    paint: { "fill-color": FOG, "fill-opacity": 0.88, "fill-antialias": false },
+  },
+  {
+    id: "fog-feather",
+    type: "line",
+    filter: kindOf("explored"),
+    paint: {
+      "line-color": FOG,
+      "line-opacity": 0.7,
+      // ~40 px at z15 is ~130 m: half of it reaches into the 120 m cleared corridor
+      "line-width": byZoom(2, 40),
+      "line-blur": byZoom(2, 40),
+    },
+    layout: { "line-join": "round" },
+  },
+];
+
 const isPolygon: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
 const isLine: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];
 const kindIs = (...kinds: string[]) =>
@@ -202,5 +243,52 @@ export const waterLayers: LayerProps[] = [
       "line-opacity": fadeIn(),
     },
     layout: { "line-join": "round", "line-cap": "round" },
+  },
+];
+
+const PATH = "rgba(58,40,24,0.8)"; // dark brown ink, like a hiking map
+const detailIs = (...kinds: string[]) =>
+  ["match", ["get", "kind_detail"], kinds, true, false] as ExpressionSpecification;
+const pathWidth = (z12: number, z16: number) =>
+  ["interpolate", ["linear"], ["zoom"], 12, z12, 16, z16] as ExpressionSpecification;
+
+/**
+ * OpenStreetMap footpaths and trails (pipeline/build_paths.py → paths.pmtiles, layer
+ * "paths") for the fog-of-war map: drawn under the fog, so they show clearly where
+ * I've explored and only faintly elsewhere.
+ */
+export const pathLayers: LayerProps[] = [
+  {
+    // hiking trails and farm/forest tracks: dashed
+    id: "paths-trail",
+    type: "line",
+    "source-layer": "paths",
+    filter: detailIs("path", "track", "bridleway"),
+    paint: {
+      "line-color": PATH,
+      "line-width": pathWidth(0.5, 1.6),
+      "line-dasharray": [3, 2],
+    },
+  },
+  {
+    // paved footways, pedestrian streets and cycleways: thin solid
+    id: "paths-footway",
+    type: "line",
+    "source-layer": "paths",
+    filter: detailIs("footway", "pedestrian", "cycleway"),
+    paint: { "line-color": PATH, "line-width": pathWidth(0.4, 1.3) },
+    layout: { "line-join": "round", "line-cap": "round" },
+  },
+  {
+    id: "paths-steps",
+    type: "line",
+    "source-layer": "paths",
+    filter: detailIs("steps"),
+    minzoom: 14,
+    paint: {
+      "line-color": PATH,
+      "line-width": pathWidth(1.5, 3),
+      "line-dasharray": [0.4, 0.6],
+    },
   },
 ];

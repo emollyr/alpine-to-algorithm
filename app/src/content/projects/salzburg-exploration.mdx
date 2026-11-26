@@ -1,0 +1,47 @@
+---
+title: Exploring Salzburg
+navTitle: Fog-of-war map
+date: 2026-11-26
+summary: A fog-of-war map of Salzburg that clears wherever I have walked or cycled, built from my phone's location history and refreshed automatically.
+tags: [OwnTracks, GPS, Python, Shapely, MapLibre, GitHub Actions]
+chapter: salzburg
+place: plus-techno-z
+---
+
+import { FogMap } from "@/map/FogMap";
+
+Strategy games hide the map until you explore it. I moved to Salzburg in September 2026,
+so I wanted the same view of my new city: what I have actually seen, and what is still
+fog. TODO: write this up in my own words.
+
+<FogMap />
+
+## Data
+
+My phone records its location with [OwnTracks](https://owntracks.org/) and sends it to a
+self-hosted OwnTracks Recorder. A scheduled GitHub Action reads the history through the
+Recorder's HTTP API every six hours and rebuilds the map, so it grows as I explore.
+
+## Method
+
+The processing is a Python script in the site's `pipeline/` folder (Shapely, pyproj and
+OSMnx):
+
+1. Drop fixes less accurate than 100 m and anything outside the Salzburg region.
+2. Join consecutive fixes less than 300 m apart into paths.
+3. The phone often logs only every few minutes, so longer jumps would look like teleports.
+   Instead, they are routed along OpenStreetMap's footpaths, hiking trails and roads. Buses
+   follow the same roads, so bus and train trips use them too. A route is kept if it
+   could be covered in the time between the two fixes, however much a mountain trail
+   zig-zags. Where there's no route at all (trains, motorways), the two fixes are joined
+   with a straight line.
+4. Buffer every path and route by 120 m in a metric projection (UTM 33N), merge them, and
+   smooth the result so nearby streets join into areas.
+5. Add any corrections I drew by hand, then subtract the result from the region to get the
+   fog.
+
+## Privacy
+
+Only the explored area is published: no individual points, no times and no counts of how
+often I was somewhere. The newest two days are always left out, and the broad buffer means
+the map shows neighbourhoods, not exact routes. The rules are in `pipeline/privacy.yaml`.

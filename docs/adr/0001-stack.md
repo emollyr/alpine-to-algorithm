@@ -10,4 +10,4 @@ Status: accepted (draft)
 - Python pipeline in `pipeline/`. The browser never parses raw GPS.
 - Tile hosting: PMTiles on static storage, read with HTTP range requests (see 0003 for the
   basemap data and the pinned scroll).
-- Open: GPS publication policy (see 0002 when decided), MDX for long-form content.
+- GPS publication policy: see 0002 (draft). Open: MDX for long-form content.

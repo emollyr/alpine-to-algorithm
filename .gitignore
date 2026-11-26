@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env*
+!.env.example
 .venv/
 __pycache__/
 .DS_Store
@@ -9,5 +10,7 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+# Built from GPS by pipeline/owntracks_ingest.py at deploy time; keeps location history out of git
+app/public/data/fog-*.geojson
 # Personal CV (contains contact details); never commit
 /Molly_Ryan_CV.pdf

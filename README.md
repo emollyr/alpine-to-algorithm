@@ -46,7 +46,7 @@ See [ADR 0004](docs/adr/0004-site-structure.md) for routing, content and hosting
 | `app/src/content/` | Chapters, profile (About page) and MDX collections (`projects/`) |
 | `app/build/` | Build plugins: frontmatter validation, one HTML file per route, sitemap |
 | `app/public/data/` | Map data built by the pipeline: terrain bands (GeoJSON) and water (PMTiles) |
-| `pipeline/` | Offline Python processing: terrain bands, water extraction, later GPS sanitising |
+| `pipeline/` | Offline Python processing: terrain bands, water extraction, GPS sanitising (fog-of-war map, run in CI) |
 | `data/raw/` | Downloads and source data. **Gitignored, never deployed** (OwnTracks files live here) |
 | `data/processed/` | Pipeline intermediates (gitignored) |
 | `docs/adr/` | Architecture decision records |

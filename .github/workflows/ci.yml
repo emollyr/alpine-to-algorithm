@@ -2,6 +2,9 @@ name: CI
 on:
   push: { branches: [main] }
   pull_request:
+  # Rebuild the fog-of-war map from the latest OwnTracks data (pipeline/owntracks_ingest.py)
+  schedule: [{ cron: "17 */6 * * *" }]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,12 +22,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - uses: astral-sh/setup-uv@v6
+      - name: Pipeline tests
+        working-directory: pipeline
+        run: uv run --group dev pytest -q test_owntracks_ingest.py
 
   # Publishes to GitHub Pages after every green push to main. Off until the repo
   # variable DEPLOY_PAGES is "true" (Settings > Pages > Source: GitHub Actions first).
+  # Also runs on the schedule, so the fog-of-war map stays current.
   deploy:
     needs: check
-    if: github.event_name == 'push' && vars.DEPLOY_PAGES == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -41,6 +49,27 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
       - run: npm ci
+      - uses: astral-sh/setup-uv@v6
+      # OSM routing graphs for filling gaps (pipeline/osm_graph.py): slow to download,
+      # so cached and refreshed monthly. A miss just downloads them again.
+      - id: month
+        run: echo "ym=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data/raw/osm
+          key: osm-graphs-${{ hashFiles('pipeline/osm_graph.py', 'pipeline/regions.json') }}-${{ steps.month.outputs.ym }}
+      # Fetches location history with the repo secrets and writes only the sanitised
+      # app/public/data/fog-salzburg.geojson (docs/adr/0002). Fails the deploy if the
+      # Recorder can't be reached, so the live site keeps its last good map. If only
+      # Overpass is down, it publishes the map without gap filling.
+      - name: Fog-of-war map
+        working-directory: pipeline
+        run: uv run owntracks_ingest.py
+        env:
+          OWNTRACKS_URL: ${{ secrets.OWNTRACKS_URL }}
+          OWNTRACKS_USER: ${{ secrets.OWNTRACKS_USER }}
+          OWNTRACKS_DEVICE: ${{ secrets.OWNTRACKS_DEVICE }}
+          OWNTRACKS_PASSWORD: ${{ secrets.OWNTRACKS_PASSWORD }}
       - run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/

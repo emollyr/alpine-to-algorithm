@@ -1,14 +1,10 @@
 import { useRef } from "react";
-import maplibregl from "maplibre-gl";
 import Map, {
   AttributionControl,
-  Layer,
   Source,
-  type LayerProps,
   type MapEvent,
   type MapRef,
 } from "react-map-gl/maplibre";
-import { Protocol } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { chapters } from "@/content/chapters";
 import { baseStyle } from "./style";
@@ -22,20 +18,7 @@ import {
 } from "./layers";
 import { PlaceMarkers } from "./PlaceMarkers";
 import { useScrollCamera } from "./useScrollCamera";
-
-// Lets MapLibre read the self-hosted water.pmtiles with HTTP range requests
-maplibregl.addProtocol("pmtiles", new Protocol().tile);
-
-const data = (file: string) => `${import.meta.env.BASE_URL}data/${file}`;
-const WATER_PMTILES = `pmtiles://${new URL(data("water.pmtiles"), window.location.href).href}`;
-
-/**
- * A source's layers; `prefix` keeps ids unique when one style is reused per region.
- * A plain function, not a component: <Source> only passes its id to <Layer>s that
- * are its direct children.
- */
-const layerElements = (layers: LayerProps[], prefix?: string) =>
-  layers.map((l) => <Layer key={l.id} {...l} id={prefix ? `${prefix}-${l.id}` : l.id} />);
+import { dataUrl as data, layerElements, WATER_PMTILES } from "./sources";
 
 /**
  * The map is decoration (the chapter panel carries the content), so hide the

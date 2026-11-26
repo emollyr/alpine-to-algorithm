@@ -15,6 +15,8 @@ Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
 | `world-bands.geojson` | `uv run world_bands.py` | NOAA ETOPO 2022 60″ (download once, see the script's docstring) |
 | `water.pmtiles` | `uv run build_water.py` | OpenStreetMap via the latest Protomaps build, cut with the `pmtiles` CLI |
 | `world-water.geojson` | `uv run build_water.py` | Natural Earth 1:50m rivers + lakes |
+| `paths.pmtiles` | `uv run build_paths.py` (after `build_water.py`) | OpenStreetMap footpaths and trails for Salzburg, from the same Protomaps extract |
+| `fog-salzburg.geojson` (gitignored, built in CI) | `uv run owntracks_ingest.py` | OwnTracks Recorder API, filtered by `privacy.yaml` |
 
 Project-page charts (SVG, in `../app/src/assets/projects/`) come from
 `uv run --group dev project_charts.py`: the seabird figures, re-drawn from published
@@ -53,6 +55,34 @@ uv run --group dev preview_bands.py ../app/public/data/bands-salzburg.geojson ou
 `uv run synthetic_dem.py --out fake.tif` makes a fake mountain DEM;
 `uv run dem_to_bands.py --dem fake.tif --out bands.geojson` turns it into bands.
 
-## Later
+## OwnTracks (fog-of-war map)
 
-- `owntracks_ingest.py`: OwnTracks .rec/JSON -> sanitised GeoJSON (policy TBD)
+`owntracks_ingest.py` reads location history through `owntracks_client.py` and writes only
+the explored area and its fog (rules: `privacy.yaml`, decision: `docs/adr/0002-gps-publication.md`).
+It needs `OWNTRACKS_*` settings in the environment or `../.env` (copy `../.env.example`);
+without them it writes an all-fog placeholder. Finished months are cached in
+`../data/raw/owntracks/`; `--refresh` fetches them again.
+
+Gaps between fixes are routed along OpenStreetMap (`osm_graph.py`). The first run
+downloads the region's `foot` network (paths, trails and roads) from Overpass into
+`../data/raw/osm/`, which takes several minutes. `uv run osm_graph.py --refresh` downloads
+them again. Plausibility limits are in `privacy.yaml` under `gap_fill`.
+
+```bash
+uv run owntracks_ingest.py
+uv run --group dev owntracks_ingest.py --preview out.png
+uv run owntracks_ingest.py --debug     # review layers -> ../data/processed/fog-debug.gpkg
+uv run --group dev pytest
+```
+
+**Reviewing and correcting in ArcGIS Pro (or QGIS):**
+1. Run with `--debug` and add `fog-debug.gpkg` to a map. It has these layers:
+   - `gps_paths`
+   - `routes` (with `mode`: walk, cycle or transit)
+   - `rejected_gaps` (with `reason`)
+   - `explored`
+2. Draw corrections in a line or polygon layer with a text field `edit`:
+   - `add`: clear fog along a line (buffered like a path) or over an area.
+   - `no-fill`: remove routed gaps inside the area. Real GPS there still counts.
+3. Export it with **Features To JSON**, ticking *Output to GeoJSON* and *Project to WGS_1984*,
+   and save it over `fog_edits.geojson`. The file is committed; it holds geometry only.

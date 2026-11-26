@@ -87,7 +87,21 @@ def keep(feature) -> bool:
     return False  # label points
 
 
-def filter_tiles(src: Path, dst: Path):
+def filter_tiles(
+    src: Path,
+    dst: Path,
+    layer: str = "water",
+    keep=keep,
+    props: tuple[str, ...] = ("kind", "name", "min_zoom"),
+    min_zoom: int = 0,
+    tile_filter=None,
+    out_layer: str | None = None,
+):
+    """Copy one layer of a Protomaps extract into its own PMTiles file, keeping only the
+    features `keep` accepts and the properties in `props` (also used by build_paths.py).
+
+    tile_filter(z, x, y) can skip tiles; out_layer renames the layer in the output."""
+    out_layer = out_layer or layer
     opts = {"y_coord_down": True}
     with open(src, "rb") as f_in, open(dst, "wb") as f_out:
         reader = Reader(MmapSource(f_in))
@@ -96,27 +110,27 @@ def filter_tiles(src: Path, dst: Path):
         n_in = n_out = 0
         for (z, x, y), data in all_tiles(reader.get_bytes):
             n_in += 1
+            if z < min_zoom or (tile_filter and not tile_filter(z, x, y)):
+                continue
             layers = mvt.decode(gzip.decompress(data), default_options=opts)
-            water = layers.get("water")
-            if not water:
+            source = layers.get(layer)
+            if not source:
                 continue
             feats = [
                 {
                     "geometry": shape(ft["geometry"]),
-                    "properties": {
-                        k: v for k, v in ft["properties"].items() if k in ("kind", "name", "min_zoom")
-                    },
+                    "properties": {k: v for k, v in ft["properties"].items() if k in props},
                 }
-                for ft in water["features"]
+                for ft in source["features"]
                 if keep(ft)
             ]
             if not feats:
                 continue
             tile = mvt.encode(
-                [{"name": "water", "features": feats}],
+                [{"name": out_layer, "features": feats}],
                 default_options={
                     **opts,
-                    "extents": water.get("extent", 4096),
+                    "extents": source.get("extent", 4096),
                     "on_invalid_geometry": mvt.encoder.on_invalid_geometry_make_valid,
                 },
             )
@@ -139,17 +153,19 @@ def filter_tiles(src: Path, dst: Path):
             {
                 "tile_type": TileType.MVT,
                 "tile_compression": Compression.GZIP,
-                "min_zoom": header["min_zoom"],
+                "min_zoom": max(header["min_zoom"], min_zoom),
                 "max_zoom": header["max_zoom"],
                 **bounds,
             },
             {
-                "name": "water",
+                "name": out_layer,
                 "attribution": "© OpenStreetMap contributors",
-                "vector_layers": [{"id": "water", "fields": {"kind": "String", "name": "String"}}],
+                "vector_layers": [
+                    {"id": out_layer, "fields": {p: "String" for p in props if p != "min_zoom"}}
+                ],
             },
         )
-    print(f"water.pmtiles: {n_out}/{n_in} tiles kept, {dst.stat().st_size / 1024:.0f} kB")
+    print(f"{dst.name}: {n_out}/{n_in} tiles kept, {dst.stat().st_size / 1024:.0f} kB")
 
 
 def natural_earth(out: Path):

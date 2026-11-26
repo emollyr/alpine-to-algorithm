@@ -193,6 +193,14 @@ a {
   font-size: 0.9rem;
   color: var(--text-muted);
 }
+/* Fog-of-war map on a project page (map/FogMap.tsx) */
+.fog-map-canvas {
+  position: relative;
+  height: min(70vh, 34rem);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--deep-sea);
+}
 .page section {
   margin-top: var(--space-4);
 }
