@@ -8,6 +8,8 @@ import { routes } from "./router";
 
 // MapLibre needs WebGL, which jsdom doesn't have; the map is decorative anyway
 vi.mock("@/map/MapCanvas", () => ({ MapCanvas: () => null }));
+// Same for the fog-of-war map on the Salzburg exploration project page
+vi.mock("@/map/FogMap", () => ({ FogMap: () => null }));
 
 const renderAt = (path: string) =>
   render(
