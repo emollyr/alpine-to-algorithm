@@ -32,6 +32,20 @@ the explored area in km² and the build date. The rules are in `pipeline/privacy
 - Exclusion zones drop every fix inside a circle. A fogged gap in an otherwise explored
   street can itself hint at a place, so keep zones small and rely on the buffer.
 
+## Timeline (on trial)
+
+`timeline` in `privacy.yaml` adds a date slider: the explored area is split into pieces by
+the local date (Europe/Vienna) each part was **first** explored, and each piece carries only
+that date. It publishes no times of day, no later visits, and nothing from the last 2 days.
+
+It still reveals more than the plain map:
+- when I arrived (the first day) and roughly where I started from;
+- which day I went where for the first time, for example the date of a hike;
+- days with no new ground, which hint at trips away or quiet days.
+
+Mitigations, if needed: `step: week` (weekly dates only), a longer `time_delay_days`, or
+switching it off. Decide before the site goes live.
+
 ## Filling gaps
 
 The phone logs sparsely, so consecutive fixes can be kilometres apart. Jumps over 300 m are

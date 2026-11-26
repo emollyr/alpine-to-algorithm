@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 
 import networkx as nx
 import pytest
-from shapely.geometry import LineString, Polygon, box
+import shapely
+from shapely.geometry import LineString, Point, Polygon, box
 
 import osm_graph
 import owntracks_ingest as ing
@@ -290,3 +291,45 @@ def test_edits_can_be_split_across_files(tmp_path):
         files[-1].write_text(json.dumps({"type": "FeatureCollection", "features": [feat]}))
     lines, areas, no_fill = ing.load_edits(files)
     assert len(lines) == 1 and areas == [] and not no_fill.is_empty
+
+
+# --- timeline ------------------------------------------------------------------------
+
+TL = {"enabled": True, "step": "day", "timezone": "Europe/Vienna"}
+
+
+def test_days_are_local_dates():
+    late = int(datetime(2026, 10, 1, 22, 30, tzinfo=UTC).timestamp())  # 00:30 in Vienna
+    assert ing.day_of(late, "Europe/Vienna") == "2026-10-02"
+    assert ing.day_of(late, "Europe/Vienna", "week") == "2026-09-28"  # that week's Monday
+
+
+def test_timeline_pieces_add_up_to_the_explored_area(policy):
+    fog = policy["fog"]
+    day1 = int(datetime(2026, 10, 1, 10, tzinfo=UTC).timestamp())
+    day2 = day1 + 86400
+    a = LineString([(0, 0), (0, 1000)])
+    b = LineString([(0, 500), (1000, 500)])  # crosses a: part of it was already explored
+    edit = LineString([(5000, 0), (5000, 500)])  # hand-drawn: counts from the first day
+    timed = [(day1, a), (day2, b), (None, edit)]
+    days, final = ing.timeline(timed, fog, [], TL)
+    assert [d for d, _, _ in days] == ["2026-10-01", "2026-10-02"]
+    pieces = [p for _, p, _ in days]
+    assert pieces[0].intersection(pieces[1]).area < 1  # no overlap
+    assert shapely.union_all(pieces).symmetric_difference(final).area < 1  # nothing missing
+    assert days[0][1].contains(Point(5000, 250))  # the hand-drawn line is there from day 1
+    assert days[1][2] == pytest.approx(final.area)
+    # the same as building it in one go, to within rounding
+    assert final.area == pytest.approx(ing.explored_area([a, b, edit], fog).area, rel=0.005)
+
+
+def test_timeline_output_has_only_dates(policy):
+    fog = policy["fog"]
+    t = int(datetime(2026, 10, 1, 10, 17, tzinfo=UTC).timestamp())
+    line = ing.reproject(LineString([(LON0, LAT0), (LON0, LAT0 + 0.01)]), ing.TO_UTM)
+    days, final = ing.timeline([(t, line)], fog, [], TL)
+    fc = ing.fog_collection(final, BBOX, 4, days=days)
+    cleared = [f for f in fc["features"] if f["properties"]["kind"] == "cleared"]
+    assert [f["properties"] for f in cleared] == [{"kind": "cleared", "day": "2026-10-01"}]
+    assert fc["timeline"] == [{"day": "2026-10-01", "area_km2": pytest.approx(0.27, abs=0.05)}]
+    assert str(t) not in json.dumps(fc) and "10:17" not in json.dumps(fc)

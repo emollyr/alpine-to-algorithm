@@ -201,6 +201,41 @@ a {
   overflow: hidden;
   background: var(--deep-sea);
 }
+/* Date slider under the fog map: play button, range, date */
+.fog-timeline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.fog-timeline input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.fog-timeline-play {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.fog-timeline-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fog-timeline-date {
+  flex: none;
+  min-width: 7.5em;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
 .page section {
   margin-top: var(--space-4);
 }

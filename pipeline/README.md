@@ -105,6 +105,9 @@ memory. Overpass also limits heavy users: if downloads start failing straight aw
    connected. These are mostly trains and motorways.
 5. Add the hand corrections (below). Buffer everything by 120 m, smooth it and subtract it
    from the region.
+6. If `timeline` is on, build the area up again one day at a time (local time) and keep
+   each day's newly explored piece, tagged with its date only, for the page's date slider.
+   Hand-drawn edits count from the first day.
 
 All the numbers are in `privacy.yaml`.
 

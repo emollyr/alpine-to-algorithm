@@ -106,7 +106,10 @@ It's built from my phone's location history:
    a straight line where there's no route (trains, motorways).
 4. Everything is buffered by 120 m.
 5. Only the resulting fog and explored-area polygons are published: no points, no times,
-   and nothing from the last 2 days.
+   and nothing from the last 2 days. A date slider (play ▶, or drag) shows the map
+   growing day by day. For that, each explored piece carries the date it was first
+   explored, and nothing more. The `timeline` block in `pipeline/privacy.yaml` turns it
+   off or makes it weekly; it's on trial, see ADR 0002.
 6. CI rebuilds the map every 6 hours.
 
 - **Setup:** to run it locally, copy `.env.example` to `.env` and fill in the Recorder

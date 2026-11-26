@@ -38,11 +38,12 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import shapely
 import yaml
 from pyproj import Transformer
-from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon, box, mapping
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, mapping
 
 import owntracks_client
 
@@ -113,6 +114,7 @@ class Gap:
     b: tuple[float, float]
     dt: int
     mode: str  # walk | cycle | transit
+    t: int = 0  # when it started (unix time); only used for the timeline
 
     @property
     def straight_m(self) -> float:
@@ -128,7 +130,9 @@ def gap_mode(a: Fix, b: Fix, speed_kmh: float, gf: dict) -> str:
     return "walk"
 
 
-def link(fixes: list[Fix], fog: dict) -> tuple[list[list[tuple[float, float]]], list[Gap]]:
+def link(
+    fixes: list[Fix], fog: dict, starts: list[int] | None = None
+) -> tuple[list[list[tuple[float, float]]], list[Gap]]:
     """Join consecutive fixes into paths; record the jumps between them as gaps to route.
 
     Fixes closer than max_jump_m are joined with a straight line. A longer jump ends the
@@ -136,6 +140,8 @@ def link(fixes: list[Fix], fog: dict) -> tuple[list[list[tuple[float, float]]], 
     max_hours); anything longer (a flight, days apart) is just a break. Fixes with a
     motion in exclude_motion or a reported speed above max_speed_kmh are dropped, and
     paths shorter than min_path_fixes are too (their gaps still connect them).
+
+    If `starts` is given, each kept path's start time is appended to it (for the timeline).
     """
     gf = fog["gap_fill"]
     excluded = set(fog.get("exclude_motion") or ())
@@ -147,6 +153,8 @@ def link(fixes: list[Fix], fog: dict) -> tuple[list[list[tuple[float, float]]], 
     def flush():
         if len(current) >= fog.get("min_path_fixes", 1):
             paths.append([(f.x, f.y) for f in current])
+            if starts is not None:
+                starts.append(current[0].t)
         current.clear()
 
     for f in fixes:
@@ -166,7 +174,8 @@ def link(fixes: list[Fix], fog: dict) -> tuple[list[list[tuple[float, float]]], 
                     and 0 < dt <= gf["max_hours"] * 3600
                     and speed <= fog["max_speed_kmh"]
                 ):
-                    gaps.append(Gap((prev.x, prev.y), (f.x, f.y), dt, gap_mode(prev, f, speed, gf)))
+                    mode = gap_mode(prev, f, speed, gf)
+                    gaps.append(Gap((prev.x, prev.y), (f.x, f.y), dt, mode, prev.t))
         current.append(f)
         prev = f
     flush()
@@ -178,7 +187,7 @@ GRAPH_FOR_MODE = {"walk": "foot", "cycle": "foot", "transit": "foot"}
 
 
 def fill_gaps(
-    gaps: list[Gap], routers: dict, gf: dict
+    gaps: list[Gap], routers: dict, gf: dict, times: list[int] | None = None
 ) -> tuple[list[tuple[str, LineString]], list[tuple[Gap, str]]]:
     """Route each gap on the OSM network; keep only plausible routes.
 
@@ -186,6 +195,8 @@ def fill_gaps(
     the time between the two fixes. Mountain trails zig-zag far from the straight line,
     so walking and cycling have no detour limit by default. Transit does (max_detour),
     since at train speeds almost any route would pass the time test.
+
+    If `times` is given, each kept route's start time is appended to it.
     """
     routes, rejected = [], []
     for g in gaps:
@@ -206,21 +217,24 @@ def fill_gaps(
             rejected.append((g, "too fast"))
         else:
             routes.append((g.mode, line))
+            if times is not None:
+                times.append(g.t)
     return routes, rejected
 
 
-def straight_fallback(rejected: list[tuple[Gap, str]], gf: dict) -> list[tuple[str, LineString]]:
+def straight_fallback(
+    rejected: list[tuple[Gap, str]], gf: dict, times: list[int] | None = None
+) -> list[tuple[str, LineString]]:
     """Join gaps that couldn't be routed with a straight line, so consecutive fixes are
     always connected. Mostly trains and motorways, which the path network doesn't
     have but which run fairly straight. Only gaps whose straight-line speed fits the
     mode are joined (all gaps from link() already do)."""
     if not gf.get("straight_fallback", True):
         return []
-    return [
-        (g.mode, LineString([g.a, g.b]))
-        for g, _ in rejected
-        if g.straight_m / g.dt * 3.6 <= gf["max_kmh"][g.mode]
-    ]
+    joined = [g for g, _ in rejected if g.straight_m / g.dt * 3.6 <= gf["max_kmh"][g.mode]]
+    if times is not None:
+        times.extend(g.t for g in joined)
+    return [(g.mode, LineString([g.a, g.b])) for g in joined]
 
 
 def load_edits(files: Path | list[Path] | None = None) -> tuple[list, list, object]:
@@ -269,25 +283,82 @@ def fill_small_holes(geom, min_area: float):
     return MultiPolygon(kept) if kept else Polygon()
 
 
-def explored_area(lines: list, fog: dict, areas: list = ()):
-    """Buffered, smoothed union of all paths and routes (metres), plus any drawn areas."""
-    if not lines and not areas:
+def buffered(lines: list, fog: dict):
+    """Union of every line buffered by buffer_m. Lines are simplified by 5 m first and
+    buffered one by one: buffering them as one collection was ~100x slower."""
+    if not lines:
         return Polygon()
-    area = GeometryCollection(list(lines)).buffer(fog["buffer_m"]) if lines else Polygon()
-    if areas:
-        area = shapely.union_all([area, *areas])
+    return shapely.union_all(shapely.buffer(shapely.simplify(list(lines), 5), fog["buffer_m"]))
+
+
+def finish(area, fog: dict):
+    """Smooth, simplify and clear small fog islands."""
+    if area.is_empty:
+        return Polygon()
     if fog.get("smooth_m"):
         area = area.buffer(fog["smooth_m"]).buffer(-fog["smooth_m"])
     area = area.simplify(fog["simplify_m"])
     return fill_small_holes(area, fog["min_hole_m2"])
 
 
+def explored_area(lines: list, fog: dict, areas: list = ()):
+    """Buffered, smoothed union of all paths and routes (metres), plus any drawn areas."""
+    if not lines and not areas:
+        return Polygon()
+    return finish(shapely.union_all([buffered(lines, fog), *areas]), fog)
+
+
+def day_of(t: int, tz: str, step: str = "day") -> str:
+    """Local date of a unix time as YYYY-MM-DD; with step="week", that week's Monday."""
+    d = datetime.fromtimestamp(t, ZoneInfo(tz)).date()
+    if step == "week":
+        d -= timedelta(days=d.weekday())
+    return d.isoformat()
+
+
+def timeline(timed: list[tuple[int | None, object]], fog: dict, areas: list, tl: dict):
+    """Split the explored area by when each part was first explored.
+
+    `timed` is (start time, line) for every path and route; lines without a time
+    (hand-drawn edits) count from the first day, as do drawn areas. Returns
+    ([(day, piece first explored that day, explored area so far in m²)], final area).
+    The pieces don't overlap and together make exactly the final area, which matches
+    explored_area() on the same lines to within a fraction of a percent (building it day
+    by day rounds slightly differently), so the page uses it as the explored area.
+    """
+    by_day: dict[str, list] = {}
+    for t, line in timed:
+        if t is not None:
+            by_day.setdefault(day_of(t, tl["timezone"], tl["step"]), []).append(line)
+    if not by_day:
+        return [], Polygon()
+    days = sorted(by_day)
+    by_day[days[0]] += [line for t, line in timed if t is None]
+    raw = shapely.union_all(list(areas)) if areas else Polygon()
+    seen = Polygon()
+    out = []
+    for d in days:
+        raw = shapely.union(raw, buffered(by_day[d], fog))
+        so_far = finish(raw, fog)
+        piece = so_far.difference(seen)
+        seen = shapely.union(seen, so_far)
+        if piece.area > 1:
+            out.append((d, piece, so_far.area))
+    final = so_far
+    return [(d, p.intersection(final), a) for d, p, a in out], final
+
+
 def to_wgs84(geom, dp: int):
     return shapely.set_precision(reproject(geom, TO_WGS84), 10**-dp)
 
 
-def fog_collection(explored, bbox, dp: int, status: str = "ok") -> dict:
-    """GeoJSON for the page. Only geometry, area and the build date: no times or counts."""
+def fog_collection(explored, bbox, dp: int, status: str = "ok", days=()) -> dict:
+    """GeoJSON for the page. Only geometry, area and the build date, plus (if the
+    timeline is on) the date each part was first explored: no times of day or counts.
+
+    `days` is timeline() output. Each day's piece becomes a kind=cleared feature with a
+    `day`, and the top-level `timeline` lists the explored area after each day.
+    """
     region = reproject(box(*bbox), TO_UTM)
     explored = explored.intersection(region)
     fog = region.difference(explored)
@@ -304,7 +375,19 @@ def fog_collection(explored, bbox, dp: int, status: str = "ok") -> dict:
                 "geometry": mapping(to_wgs84(explored, dp)),
             }
         )
-    return {"type": "FeatureCollection", "status": status, "features": features}
+    steps = []
+    for day, piece, area in days:
+        piece = piece.intersection(region)
+        if not piece.is_empty:
+            geom = to_wgs84(piece, dp)
+            features.append(
+                {"type": "Feature", "properties": {"kind": "cleared", "day": day}, "geometry": mapping(geom)}
+            )
+        steps.append({"day": day, "area_km2": round(area / 1e6, 1)})
+    fc = {"type": "FeatureCollection", "status": status, "features": features}
+    if steps:
+        fc["timeline"] = steps
+    return fc
 
 
 def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> None:
@@ -317,6 +400,8 @@ def preview(fc: dict, out: str, routes: list[tuple[str, LineString]] = ()) -> No
     ax.set_facecolor("#2f5d3a")
     for feat in fc["features"]:
         geom = shapely.geometry.shape(feat["geometry"])
+        if feat["properties"]["kind"] == "cleared":
+            continue  # timeline pieces: the explored outline already covers them
         for poly in getattr(geom, "geoms", [geom]):
             if feat["properties"]["kind"] == "fog":
                 ax.add_patch(patch(poly, facecolor="#e6dcc0", alpha=0.9, edgecolor="none"))
@@ -417,24 +502,40 @@ def main():
     else:
         rows = owntracks_client.load_locations(cfg, refresh=a.refresh)
         fixes = to_fixes(rows, policy, bbox, datetime.now(UTC))
-        paths, gaps = link(fixes, fog)
+        path_t, route_t, straight_t = [], [], []
+        paths, gaps = link(fixes, fog, starts=path_t)
         routers = load_routers(fog["region"]) if gaps and fog["gap_fill"].get("enabled", True) else {}
-        routes, rejected = fill_gaps(gaps, routers, fog["gap_fill"])
-        straight = straight_fallback(rejected, fog["gap_fill"])
+        routes, rejected = fill_gaps(gaps, routers, fog["gap_fill"], times=route_t)
+        straight = straight_fallback(rejected, fog["gap_fill"], times=straight_t)
         add_lines, add_areas, no_fill = load_edits()
 
-        def clip(lines):  # hand-drawn no-fill areas win over anything inferred
-            if no_fill.is_empty:
-                return lines
-            clipped = ((m, r.difference(no_fill)) for m, r in lines)
-            return [(m, r) for m, r in clipped if not r.is_empty]
+        def clip(lines, times):  # hand-drawn no-fill areas win over anything inferred
+            kept = [
+                (m, r if no_fill.is_empty else r.difference(no_fill), t)
+                for (m, r), t in zip(lines, times, strict=True)
+            ]
+            kept = [k for k in kept if not k[1].is_empty]
+            return [(m, r) for m, r, _ in kept], [t for _, _, t in kept]
 
-        routes, straight = clip(routes), clip(straight)
-        lines = path_geoms(paths) + [r for _, r in routes] + [s for _, s in straight] + add_lines
-        explored = explored_area(lines, fog, add_areas)
-        fc = fog_collection(explored, bbox, dp)
+        routes, route_t = clip(routes, route_t)
+        straight, straight_t = clip(straight, straight_t)
+        timed = (
+            list(zip(path_t, path_geoms(paths), strict=True))
+            + list(zip(route_t, [r for _, r in routes], strict=True))
+            + list(zip(straight_t, [s for _, s in straight], strict=True))
+            + [(None, line) for line in add_lines]
+        )
+        tl = policy.get("timeline") or {}
+        days = []
+        if tl.get("enabled"):
+            days, explored = timeline(timed, fog, add_areas, tl)
+        else:
+            explored = explored_area([line for _, line in timed], fog, add_areas)
+        fc = fog_collection(explored, bbox, dp, days=days)
 
-        area = fc["features"][-1]["properties"].get("area_km2", 0)
+        area = next(
+            (f["properties"]["area_km2"] for f in fc["features"] if f["properties"]["kind"] == "explored"), 0
+        )
         print(
             f"{len(rows)} points, {len(fixes)} usable, {len(paths)} paths, {len(gaps)} gaps", file=sys.stderr
         )
@@ -447,6 +548,8 @@ def main():
                 file=sys.stderr,
             )
         print(f"{area} km2 explored", file=sys.stderr)
+        if days:
+            print(f"timeline: {len(days)} {tl['step']}s, {days[0][0]} to {days[-1][0]}", file=sys.stderr)
         if a.debug:
             write_debug(Path(a.debug), paths, routes, rejected, explored, straight)
 

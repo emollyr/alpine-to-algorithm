@@ -170,18 +170,26 @@ const byZoom = (z10: number, z15: number) =>
  * Fog of war (pipeline/owntracks_ingest.py → fog-<region>.geojson): a fill over
  * everything not yet explored, and a wide blurred line of the same colour along the
  * explored area's edge so the fog thins out instead of stopping at a hard line.
+ *
+ * With `day` (the timeline slider, YYYY-MM-DD), the fog also covers every piece first
+ * explored after that day (kind=cleared features). The pieces fit together exactly, so
+ * the fill has no seams; the feather is hidden, since it would also run along the
+ * joins between pieces.
  */
-export const fogLayers: LayerProps[] = [
+export const fogLayersAt = (day?: string): LayerProps[] => [
   {
     id: "fog-fill",
     type: "fill",
-    filter: kindOf("fog"),
+    filter: day
+      ? ["any", kindOf("fog"), ["all", kindOf("cleared"), [">", ["get", "day"], day]]]
+      : kindOf("fog"),
     paint: { "fill-color": FOG, "fill-opacity": 0.88, "fill-antialias": false },
   },
   {
     id: "fog-feather",
     type: "line",
     filter: kindOf("explored"),
+    layout: { "line-join": "round", visibility: day ? "none" : "visible" },
     paint: {
       "line-color": FOG,
       "line-opacity": 0.7,
@@ -189,9 +197,11 @@ export const fogLayers: LayerProps[] = [
       "line-width": byZoom(2, 40),
       "line-blur": byZoom(2, 40),
     },
-    layout: { "line-join": "round" },
   },
 ];
+
+/** The full map, as it is today */
+export const fogLayers = fogLayersAt();
 
 const isPolygon: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
 const isLine: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];

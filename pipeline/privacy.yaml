@@ -42,3 +42,11 @@ fog:
     transit_above_kmh: 25   # ...or transit (also any 'automotive' motion)
     max_kmh: { walk: 8, cycle: 30, transit: 160 }  # max speed along the route in the time available
     straight_fallback: true # a gap that can't be routed (trains, motorways) is joined straight
+
+# Date slider on the map ("watch it grow"). Publishes the date each part of the map was
+# FIRST explored: no times of day, no later visits, nothing from the last time_delay_days.
+# This is more than the plain map reveals (see docs/adr/0002). step: day or week.
+timeline:
+  enabled: true
+  step: day
+  timezone: Europe/Vienna   # which calendar day a fix belongs to
