@@ -14,6 +14,15 @@ export function formatRange({ start, end }: DateRange): string {
   return `${formatPartial(start)} – ${end ? formatPartial(end) : "now"}`;
 }
 
+/** Years only, for tight spaces: "2025–26", "2020–24", "2024", "2026–" (ongoing) */
+export function formatYears({ start, end }: DateRange): string {
+  const a = start.slice(0, 4);
+  if (!end) return `${a}–`;
+  const b = end.slice(0, 4);
+  if (a === b) return a;
+  return a.slice(0, 2) === b.slice(0, 2) ? `${a}–${b.slice(2)}` : `${a}–${b}`;
+}
+
 /** "20 Nov 2026" from "2026-11-20" */
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);

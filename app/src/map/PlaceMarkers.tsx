@@ -1,15 +1,26 @@
 import { Marker } from "react-map-gl/maplibre";
+import { chapters } from "@/content/chapters";
 import { places } from "@/content/places";
 import { useStory } from "@/state/store";
 
+/** How close (in route position) the film must be to a stop for its place to be named */
+const AT_STOP = 0.1;
+
 /**
  * A dot for each place (content/places.ts). Its name shows when the dot is
- * hovered, or when a linked project is hovered or focused in the chapter panel
- * (`activePlace` in the store). Decoration like the rest of the map: the
- * chapter panel carries the content, so screen readers skip it.
+ * hovered, when a linked project is hovered or focused in the chapter panel
+ * (`activePlace` in the store), or while the film rests on the chapter it
+ * belongs to (`marker` in content/chapters.ts). Decoration like the rest of
+ * the map: the chapter panel carries the content, so screen readers skip it.
  */
 export function PlaceMarkers() {
-  const active = useStory((s) => s.activePlace);
+  const hovered = useStory((s) => s.activePlace);
+  const atStop = useStory((s) => {
+    const i = Math.round(s.progress);
+    return Math.abs(s.progress - i) < AT_STOP ? (chapters[i]?.marker ?? null) : null;
+  });
+  // A hovered project's place takes over from the chapter's own
+  const active = hovered ?? atStop;
   return (
     <>
       {places.map((p) => (

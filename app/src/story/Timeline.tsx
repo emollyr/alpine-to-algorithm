@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { chapters } from "@/content/chapters";
-import { formatRange } from "@/lib/dates";
+import { formatRange, formatYears } from "@/lib/dates";
 import { useStory } from "@/state/store";
 import { ChapterLink } from "./ChapterLink";
 import { routePosition, scrollToChapter, scrollToRoute, timelinePosition } from "./track";
@@ -141,14 +141,25 @@ export function Timeline() {
         </div>
         <ol>
           {chapters.map((c, i) => (
-            <li key={c.id} style={at(i)}>
+            <li
+              key={c.id}
+              style={at(i)}
+              // Same place as the stop before: its name is shown once, over the first
+              data-continues={i > 0 && shortPlace(i) === shortPlace(i - 1) ? "" : undefined}
+            >
               <ChapterLink
                 chapterId={c.id}
                 aria-current={i === current ? "step" : undefined}
                 draggable={false}
               >
                 <span className="timeline-place">{shortPlace(i)}</span>
-                <span className="timeline-when">{formatRange(c.when)}</span>
+                <span className="timeline-when">
+                  <span className="timeline-when-full">{formatRange(c.when)}</span>
+                  {/* Shown instead when the bar is narrower than full width */}
+                  <span className="timeline-when-short" aria-hidden="true">
+                    {formatYears(c.when)}
+                  </span>
+                </span>
               </ChapterLink>
             </li>
           ))}

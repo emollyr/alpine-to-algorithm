@@ -80,9 +80,22 @@ a {
   border-bottom: none;
   backdrop-filter: none;
 }
+/* Beside the map the bar is solid over the chapter panel (which starts below it), so
+   chapter text scrolls out of view at the bar's edge instead of showing behind the name */
+@media (min-width: 641px) {
+  .site--film .site-header {
+    background:
+      linear-gradient(var(--glass-border), var(--glass-border)) var(--panel-w) 0 / 1px 100%
+        no-repeat,
+      linear-gradient(var(--bar-bg), var(--bar-bg)) 0 0 / var(--panel-w) 100% no-repeat,
+      linear-gradient(var(--bar-bg), transparent) var(--panel-w) 0 /
+        calc(100% - var(--panel-w)) 100% no-repeat;
+  }
+}
 .site-name {
   color: var(--text);
   font-weight: 600;
+  font-size: 1.6rem;
   text-decoration: none;
   letter-spacing: 0.01em;
 }
@@ -95,6 +108,7 @@ a {
 }
 #site-nav a {
   color: var(--text-muted);
+  font-size: 1.25rem;
   text-decoration: none;
   padding: 0.25rem 0;
   border-bottom: 2px solid transparent;
@@ -631,7 +645,7 @@ cite {
 .chapter-panel {
   position: fixed;
   z-index: 2;
-  top: 0;
+  top: var(--header-h); /* below the site bar, which covers this column above it */
   bottom: 0;
   left: 0;
   width: var(--panel-w);
@@ -646,6 +660,13 @@ cite {
   list-style: none;
   transform: translateY(var(--shift, 0px));
   will-change: transform;
+  /* Text fades out under the site bar. The mask moves against --shift, so the fade stays
+     at the top of the panel while the list slides; it's tall enough to cover the whole list. */
+  --fade: 3rem;
+  mask-image: linear-gradient(transparent, #000 var(--fade));
+  mask-size: 100% calc(100% + 100vh);
+  mask-position: 0 calc(-1 * var(--shift, 0px));
+  mask-repeat: no-repeat;
 }
 .chapter {
   padding: var(--space-3) 0;
@@ -655,6 +676,16 @@ cite {
   margin: 0 0 var(--space-1);
   font-size: 1.35rem;
   line-height: 1.25;
+}
+/* Field of work under the role title; title and subtitle read as one unit */
+.chapter h2:has(+ .chapter-subtitle) {
+  margin-bottom: 0.15rem;
+}
+.chapter-subtitle {
+  margin: 0 0 var(--space-1);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--text-muted);
 }
 .chapter h2 a {
   color: var(--text);
@@ -693,6 +724,7 @@ cite {
 /* The whole bar is a drag surface for scrubbing the film */
 .timeline-bar {
   position: relative;
+  container-type: inline-size;
   width: min(38rem, 100%);
   height: 100%;
   cursor: grab;
@@ -777,6 +809,16 @@ cite {
   transform: translateX(-100%);
   text-align: right;
 }
+/* A second stop in the same place (Cape Town): the place is written once, over the first
+   stop. This one's name stays for screen readers but is invisible, keeping its dates on the
+   same row; left-aligned so its dates start after the previous stop's */
+.timeline li[data-continues] {
+  transform: none;
+  text-align: left;
+}
+.timeline li[data-continues] .timeline-place {
+  color: transparent;
+}
 .timeline a {
   display: flex;
   flex-direction: column;
@@ -795,6 +837,18 @@ cite {
 .timeline-when {
   font-family: var(--font-mono);
   font-size: 0.7rem;
+}
+/* Full dates fit only at the bar's full width; below that, years only ("2025–26") */
+.timeline-when-short {
+  display: none;
+}
+@container (max-width: 37.9rem) {
+  .timeline-when-full {
+    display: none;
+  }
+  .timeline-when-short {
+    display: inline;
+  }
 }
 
 /* Map credits (the (i) button) sit above the timeline instead of under it */
@@ -859,6 +913,7 @@ cite {
   .chapter-list {
     padding: 0 var(--space-2);
     transform: none;
+    mask-image: none;
   }
   .chapter {
     opacity: 1;
@@ -872,6 +927,9 @@ cite {
   }
   .chapter h2 {
     font-size: 1.1rem;
+  }
+  .chapter-subtitle {
+    font-size: 0.85rem;
   }
   .chapter-panel:not([data-expanded="true"]) :is(.chapter-body, .chips) {
     display: none;
@@ -906,6 +964,17 @@ cite {
   }
   .timeline li {
     top: 1.5rem;
+  }
+  /* Phones show only the current stop's label, so it always needs its place name,
+     and there's room for its full dates */
+  .timeline li[data-continues] .timeline-place {
+    color: inherit;
+  }
+  .timeline .timeline-when-full {
+    display: inline;
+  }
+  .timeline .timeline-when-short {
+    display: none;
   }
   .timeline a:not([aria-current]):not(:focus-visible) {
     position: absolute;

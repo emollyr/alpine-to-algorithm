@@ -38,8 +38,9 @@ describe("cameraAt", () => {
   it("pans at a regional scale on the intercontinental leg, not the whole world", () => {
     // Cape Town -> Salzburg: zoomed out, but not so far that Mercator's
     // stretching puts southern Africa and Europe in one frame
-    expect(distanceKm(cams[0].center, cams[1].center)).toBeGreaterThan(8000);
-    expect(cameraAt(0.5, cams).zoom).toBeCloseTo(4, 6);
+    const i = chapters.findIndex((c) => c.id === "salzburg") - 1;
+    expect(distanceKm(cams[i].center, cams[i + 1].center)).toBeGreaterThan(8000);
+    expect(cameraAt(i + 0.5, cams).zoom).toBeCloseTo(4, 6);
   });
 
   it("caps the zoom-out on every long leg", () => {

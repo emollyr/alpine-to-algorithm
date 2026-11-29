@@ -10,7 +10,7 @@
   --glass-border: rgba(242, 239, 230, 0.14);
   --bar-bg: rgba(14, 19, 24, 0.88); /* top bar, chapter panel, timeline */
 
-  --header-h: 3.25rem;
+  --header-h: 5.5rem;
   --timeline-h: 4.75rem;
   --panel-w: min(26rem, 38vw);
 

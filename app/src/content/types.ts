@@ -29,11 +29,16 @@ export interface DateRange {
 export interface Chapter {
   /** Also the URL hash: /#salzburg */
   id: string;
+  /** Field of work at this stage, e.g. "Earth Observation & Geoinformatics" */
   title: string;
+  /** Role at the time, shown under the title, e.g. "Graduate Data Scientist at Zutari" */
+  subtitle?: string;
   place: string;
   /** Shown in the chapter panel and under its stop on the timeline */
   when: DateRange;
   body: string;
+  /** Place id (content/places.ts) whose name shows on the map while this chapter is current */
+  marker?: string;
   /** Extra links. Projects that name this chapter are added automatically. */
   links?: Link[];
   /** Where the camera rests during this chapter */

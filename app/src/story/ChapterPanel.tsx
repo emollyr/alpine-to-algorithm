@@ -118,6 +118,7 @@ export function ChapterPanel() {
                 <h2 id={`${c.id}-title`}>
                   <ChapterLink chapterId={c.id}>{c.title}</ChapterLink>
                 </h2>
+                {c.subtitle && <p className="chapter-subtitle">{c.subtitle}</p>}
                 <p className="chapter-body">{c.body}</p>
                 {links.length > 0 && (
                   <ul className="chips" aria-label="Related">
