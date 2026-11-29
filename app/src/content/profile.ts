@@ -100,7 +100,7 @@ export const profile: Profile = {
       org: "University of Cape Town",
       place: "South Africa",
       points: [
-        "Thesis: making complex model calibration under uncertainty more accessible (history matching and emulation), applied to climate modelling and epidemiology.",
+        "Thesis: making complex model calibration under uncertainty more accessible (history matching and emulation), applied to epidemiology.",
         "Spatial data science, time series, machine learning, multivariate and Bayesian statistics, simulation.",
       ],
     },
@@ -111,7 +111,7 @@ export const profile: Profile = {
       org: "University of Cape Town",
       place: "South Africa",
       points: [
-        "Atmospheric science, systems thinking and sustainability; African intellectual history and gender studies; neural networks and biostatistics; software architecture and user-centred design.",
+        "Advanced analytics, machine learning, operations research, software architecture, user-centred design, atmospheric science, systems thinking and sustainability, African intellectual history and gender studies;.",
       ],
     },
   ],
