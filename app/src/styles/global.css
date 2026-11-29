@@ -193,6 +193,21 @@ a {
   font-size: 0.9rem;
   color: var(--text-muted);
 }
+/* MDX wraps a caption's text in a <p>; its margin would pad the caption */
+.figure figcaption > p {
+  margin: 0;
+}
+/* Several figures in a grid (one column on phones): the grid spaces them, not their own margins */
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem var(--space-2);
+  align-items: start;
+  margin: var(--space-3) 0;
+}
+.figure-grid .figure {
+  margin: 0;
+}
 /* Fog-of-war map on a project page (map/FogMap.tsx) */
 .fog-map-canvas {
   position: relative;

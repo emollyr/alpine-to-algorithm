@@ -13,57 +13,73 @@ links:
 import { Figure } from "@/components/Figure";
 import byIsland from "@/assets/projects/seabird-light-pollution/strike-prob-by-island.svg";
 import byMonth from "@/assets/projects/seabird-light-pollution/strike-prob-by-month.svg";
+import bySeason from "@/assets/projects/seabird-light-pollution/strike-prob-by-season.svg";
 
-_It was a dark and stormy night. The small brown seabird was almost invisible against the dark earth as he emerged from his burrow and flew out into the night. He made for the open sea, following an invisible, familiar route, hoping for krill. But tonight was different. A sharp brightness was splitting the night; the moon, full and impossibly close, floated atop the waves! Confused, he flapped on quickly, feeling exposed to hungry skuas in the light. THWACK._
+_It was a dark and stormy night. The small brown seabird was almost invisible against the dark earth as he emerged from his burrow, and flew out into the night. He made for the open sea, following an invisible, familiar route, hoping for krill. But tonight was different. A sharp brightness was splitting the night; the moon, full and impossibly close, floated atop the waves! Confused, he flapped on quickly, feeling exposed to hungry skuas in the light. THWACK._
 
-Around the South Atlantic islands of Gough, Tristan da Cunha, Inaccessible and Nightingale, petrels crash into ships on dark and misty nights. These seabirds nest in burrows on the islands, flying to and from them only at night. They are dazzled by the lights of nearby ships. Peter Ryan (FitzPatrick Institute, University of Cape Town) and James Glass (Tristan Fisheries Department) wanted to know when and where this happens most around the lobster-fishing vessel that anchors near the
-islands. The statistical analysis I did for their paper was my first real analysis, early in
-my studies.
+Around the South Atlantic islands of Gough, Tristan da Cunha, Inaccessible and Nightingale, petrels crash into ships on dark and misty nights. These seabirds nest in burrows on the islands, flying to and from them only at night. They are dazzled by the lights of nearby ships. Peter Ryan (FitzPatrick Institute, University of Cape Town) and James Glass (Tristan Fisheries Department) wanted to know when and where this happens most around the lobster-fishing vessel that anchors near the islands. The statistical analysis I did for their paper was my first real analysis, early in my studies.
 
-## Asking a simpler question
+## Simplifying the question
 
 Fishery observers attempted to log every bird that came aboard, across eight seasons (2013/14 to
 2020/21) and 884 fishing nights. The obvious thing to model was the number of birds each
 night, but those counts were highly unreliable. Seven nights held 65% of all the birds, and some
-nights were badly under-counted: on one night when Peter was on board, he counted 124
+nights were badly under-counted: on one night when Peter Ryan was on board, he counted 124
 birds where the log recorded seven.
 
 Without enough independent checks to estimate the degree of uncertainty around the recorded numbers, we decided to focus on a simple binary question: **did any birds come aboard tonight, yes or
-no?** Even the yes/no record probably underestimates strikes: the logs relied on the crew
-noticing birds, so some nights with strikes were probably recorded as none. I modelled the data with logistic regression in R, using island, month and season as
-explanatory variables, and compared the possible combinations by AIC. The model with all
-three variables fitted best.
+no?** I modelled the data with logistic regression in R, using island, month and season as
+explanatory variables, and compared the possible combinations of predictors using Akaike's Information Criterion.
 
-## What the analysis showed
-
-<Figure
-  src={byIsland}
-  alt="Share of fishing nights with a seabird strike by island: Gough 11%, Inaccessible 24%, Nightingale 9%, Tristan 0%, with 95% intervals"
-  width={403}
-  height={221}
->
-  Figure 1: Share of fishing nights with at least one strike at each island, with 95%
-  intervals. Tristan da Cunha had no observed strikes. Redrawn from the original observer data.
-</Figure>
+## Results
 
 Strikes happened on 13% of fishing nights, and each of those nights was at one of the uninhabited islands:
-there were none in 87 nights at Tristan itself (the one inhabited island). **Inaccessible had about twice the risk**
-of Nightingale or Gough. My co-authors' explanation is that the ship often shelters there
-in bad weather, which is also when birds are most easily dazzled.
+there were none in 87 nights at Tristan itself (the one inhabited island). Inaccessible Island had about twice the risk of Nightingale or Gough. The ship often shelters there in bad weather, which is also when birds are most easily dazzled (Ryan, Ryan & Glass, 2021).
 
-<Figure
-  src={byMonth}
-  alt="Share of fishing nights with a seabird strike by month, September to April–May: around 15–19% in spring, down to about 5% in February and March, rising to 29% in April–May"
-  width={489}
-  height={222}
->
-  Figure 2: The same as Figure 1, by month. The few late-August nights are pooled with September, and the May
-  2021 nights with April. Redrawn from the original observer data.
-</Figure>
+The figures below take each variable in turn, showing the model's estimated chance of a
+strike per night with its 95% confidence interval. The model looks at island, month and
+season together, so each estimate is averaged over the other two variables.
 
-**Autumn was the peak** and late summer the low point, which my co-authors link to when
-chicks fledge and to seasonal weather. Across seasons the rate held steady, apart from
-2020/21, which was disrupted when the fishing vessel sank.
+<div className="figure-grid">
+  <div style={{ gridRow: "span 2" }}>
+    <Figure
+      src={byIsland}
+      alt="Model estimate of the chance of a strike per night by island: Gough 10% (95% CI 7–14%), Inaccessible 20% (14–28%), Nightingale 7% (4–11%)."
+      width={360}
+      height={350}
+    >
+      Figure 1: Island. Tristan, with no strikes, was not modelled.
+    </Figure>
+  </div>
+  <div>
+    <Figure
+      src={byMonth}
+      alt="Model estimate of the chance of a strike per night by month, September to April–May. Model estimates fall from 15% in September to 5% in February, then rise to 58% (95% CI 35–79%) in April–May."
+      width={360}
+      height={154}
+    >
+      Figure 2: Month, September (S) to April–May (A–M).
+    </Figure>
+  </div>
+  <div>
+    <Figure
+      src={bySeason}
+      alt="Model estimate of the chance of a strike per night by fishing season, 2013/14 to 2020/21. Model estimates range from 6% to 20% with overlapping intervals, except 2020/21 at 3% (95% CI 1–8%)."
+      width={360}
+      height={154}
+    >
+      Figure 3: Fishing season, by starting year (’13 = 2013/14).
+    </Figure>
+  </div>
+</div>
+
+The patterns held up. The model puts the chance of a strike at about 20% of nights at
+Inaccessible, against 10% at Gough and 7% at Nightingale. Through the season the risk fell
+from about 15% in September to 5% in February, then rose sharply in April–May. There the
+model's estimate (58%) is twice the observed share (29%): most autumn nights were logged in
+2020/21, the season with the fewest strikes, and the model corrects for that. Its wide
+interval reflects how few autumn nights there were. There was no trend across seasons:
+only 2020/21, disrupted when the fishing vessel sank, stood out, at about 3%.
 
 ## What the model could not say
 

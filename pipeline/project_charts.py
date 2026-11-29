@@ -3,14 +3,12 @@
     uv run --group dev project_charts.py
 
 - Light-pollution page: ../data/raw/Tristan/3islandsdata.csv (one row per
-  fishing night at the three uninhabited islands, 2013/14-2020/21) and
-  4islandsdata.csv (the same plus Tristan, for the island chart). Charts show
-  the observed share of nights with a strike (Wilson 95% intervals). The best
-  model from ../data/raw/Tristan/FINAL.R is refitted as a check on the page
-  text (Ryan, Ryan & Glass 2021, Ostrich,
-  https://doi.org/10.2989/00306525.2021.1984998). Model predictions are not
-  plotted: Apr-May has only 48 nights, mostly in the atypical 2020/21 season,
-  so the year-adjusted estimate for it is an extrapolation.
+  fishing night at the three uninhabited islands, 2013/14-2020/21). The best
+  model from ../data/raw/Tristan/FINAL.R is refitted (checked against R's
+  output; Ryan, Ryan & Glass 2021, Ostrich,
+  https://doi.org/10.2989/00306525.2021.1984998) and drawn as effect plots,
+  one per predictor: estimated marginal means (the emmeans default, averaged
+  over the other factors) with 95% CIs.
 - Skua-diet page: ../data/raw/SkuaData/SkuaDietSumm.csv (monthly diet
   proportions, Ryan 2023, Ostrich, Appendix 1). The PCA is on the covariance
   matrix (unscaled proportions), which reproduces the paper's 83.1% for PC1+PC2.
@@ -24,6 +22,7 @@ all-pairs for scatter), on the white figure background the site uses.
 
 import argparse
 import csv
+import itertools
 import logging
 from pathlib import Path
 
@@ -72,13 +71,15 @@ plt.rcParams.update(
 )
 
 
-def save(fig, folder: str, name: str) -> None:
+def save(fig, folder: str, name: str, tight: bool = True) -> None:
+    """tight=False keeps the figure's own size (for charts that must line up side by side)."""
     out = ASSETS / folder / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, bbox_inches="tight", pad_inches=0.2, metadata={"Date": None})
+    bbox = {"bbox_inches": "tight", "pad_inches": 0.2} if tight else {}
+    fig.savefig(out, metadata={"Date": None}, **bbox)
     if PREVIEW:
         PREVIEW.mkdir(parents=True, exist_ok=True)
-        fig.savefig(PREVIEW / out.with_suffix(".png").name, dpi=110, bbox_inches="tight", pad_inches=0.2)
+        fig.savefig(PREVIEW / out.with_suffix(".png").name, dpi=110, **bbox)
     plt.close(fig)
     print("wrote", out.relative_to(ROOT))
 
@@ -95,8 +96,8 @@ def hbars(ax, labels, values, colors):
 
 # ---------------------------------------------------------------- light pollution
 
-ISLANDS = {"Gough": "Gough", "Inacc": "Inaccessible", "Ngale": "Nightingale", "Tristan": "Tristan"}
-MONTHS8 = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr–May"]
+ISLANDS = {"Gough": "Gough", "Inacc": "Inaccessible", "Ngale": "Nightingale"}
+MONTH_INITIALS = ["S", "O", "N", "D", "J", "F", "M", "A–M"]  # n8.months 1-8: Sep ... Apr-May
 
 
 def _logit_fit(X, y):
@@ -123,62 +124,97 @@ def load_strikes(name):
     return y, factors
 
 
-def check_strike_model(y, factors) -> None:
-    """Refit FINAL.R's best model (birdstrikes ~ year + n8.months + island) as a check on the page text."""
-    levels = {k: sorted(set(v)) for k, v in factors.items()}  # R's default (alphabetical) order
-    cols = [np.ones(len(y))]
+def _design_row(levels, assign):
+    """One row of the treatment-coded design matrix (R's default contrasts)."""
+    row = [1.0]
     for k, lv in levels.items():
-        cols += [np.array([v == level for v in factors[k]], float) for level in lv[1:]]
-    X = np.column_stack(cols)
-    _, _, dev = _logit_fit(X, y)
+        row += [float(assign[k] == level) for level in lv[1:]]
+    return np.array(row)
+
+
+def fit_strike_model(y, factors):
+    """Refit FINAL.R's best model (birdstrikes ~ year + n8.months + island). Returns levels, beta, cov."""
+    levels = {k: sorted(set(v)) for k, v in factors.items()}  # R's default (alphabetical) order
+    X = np.array([_design_row(levels, dict(zip(factors, vals, strict=True)))
+                  for vals in zip(*factors.values(), strict=True)])
+    beta, cov, dev = _logit_fit(X, y)
     aic = dev + 2 * X.shape[1]
     m = y.mean()
     null_dev = -2 * len(y) * (m * np.log(m) + (1 - m) * np.log(1 - m))
     # same numbers as R (Revised Tristan/summ_3isl_8mo.png)
     assert abs(aic - 630.88) < 0.01 and abs(null_dev - 664.89) < 0.01, (aic, null_dev)
+    inacc = 1 + (len(levels["year"]) - 1) + (len(levels["month"]) - 1)  # column of islandInacc
+    assert abs(beta[inacc] - 0.83847) < 1e-4, beta[inacc]
     print(f"strike GLM: AIC {aic:.2f}, deviance explained {(null_dev - dev) / null_dev:.1%}")
+    return levels, beta, cov
 
 
-def observed_rate(y, groups, level):
-    """Share of nights with a strike, with a Wilson 95% interval."""
-    k = sum(yi for yi, g in zip(y, groups, strict=True) if g == level)
-    n = sum(g == level for g in groups)
-    z, p = 1.96, k / n
-    mid = (p + z**2 / (2 * n)) / (1 + z**2 / n)
-    half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / (1 + z**2 / n)
-    return p, mid - half, mid + half
+def _inv_logit(z):
+    return 1 / (1 + np.exp(-z))
 
 
-def _prob_chart(ax, labels, preds):
-    x = np.arange(len(labels))
-    est = np.array([p[0] for p in preds])
-    lo, hi = np.array([p[1] for p in preds]), np.array([p[2] for p in preds])
-    ax.vlines(x, np.clip(lo, 0, None), hi, color=BLUE, alpha=0.35, linewidth=7)
-    ax.plot(x, est, "o", color=BLUE, markersize=7, clip_on=False, zorder=3)
-    ax.set_xticks(x, labels)
+def marginal_means(levels, beta, cov, factor):
+    """Estimated marginal means (the emmeans default): for each level of `factor`, the linear
+    predictor averaged equally over every combination of the other factors, back-transformed,
+    with a 95% CI built on the logit scale (delta method)."""
+    others = [k for k in levels if k != factor]
+    out = []
+    for level in levels[factor]:
+        grid = [_design_row(levels, {factor: level, **dict(zip(others, combo, strict=True))})
+                for combo in itertools.product(*(levels[k] for k in others))]
+        g = np.mean(grid, axis=0)
+        eta, se = g @ beta, np.sqrt(g @ cov @ g)
+        out.append((_inv_logit(eta), _inv_logit(eta - 1.96 * se), _inv_logit(eta + 1.96 * se)))
+        print(f"  {factor} {level}: {out[-1][0]:.1%} ({out[-1][1]:.1%}-{out[-1][2]:.1%})")
+    return out
+
+
+# On the page the island plot sits in a tall left column, beside month over season. They share
+# fixed margins and are saved untrimmed so they keep exactly these sizes; each has its own y range.
+EFFECT_W, EFFECT_H, EFFECT_TOP, EFFECT_BOTTOM, EFFECT_RIGHT = 3.75, 1.6, 0.32, 0.32, 0.08  # inches
+
+
+def _effect_chart(name, title, labels, model, left, yticks, height=EFFECT_H, ylabel=False):
+    """The model's estimate with its 95% CI for each level of one predictor."""
+    width = EFFECT_W
+    fig, ax = plt.subplots(figsize=(width, height))
+    fig.subplots_adjust(left=left / width, right=1 - EFFECT_RIGHT / width,
+                        bottom=EFFECT_BOTTOM / height, top=1 - EFFECT_TOP / height)
+    for xi, (est, lo, hi) in enumerate(model):
+        ax.vlines(xi, lo, hi, color=BLUE, alpha=0.4, linewidth=5)
+        ax.plot(xi, est, "o", color=BLUE, markersize=6, zorder=3)
+    ax.set_xticks(range(len(labels)), labels)
+    ax.set_xlim(-0.6, len(labels) - 0.4)
+    ax.set_ylim(yticks[0], yticks[-1])
+    ax.set_yticks(yticks)
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
-    ax.set_ylabel("Nights with a strike")
-    ax.set_ylim(0, None)
+    if ylabel:
+        ax.set_ylabel("Chance of a strike per night")
+    ax.set_title(title, loc="left", fontsize=11, fontweight="bold", color=INK, pad=8)
     ax.spines["left"].set_visible(False)
     ax.grid(axis="y", color=GRID, linewidth=1)
     ax.set_axisbelow(True)
+    save(fig, "seabird-light-pollution", name, tight=False)
 
 
 def strike_charts() -> None:
     y, factors = load_strikes("3islandsdata.csv")  # the uninhabited islands, as modelled
-    check_strike_model(y, factors)
-
-    y4, factors4 = load_strikes("4islandsdata.csv")  # adds Tristan: 87 nights, no strikes
-    islands = list(ISLANDS)
-    fig, ax = plt.subplots(figsize=(6, 3.2))
-    _prob_chart(ax, [ISLANDS[i] for i in islands], [observed_rate(y4, factors4["island"], i) for i in islands])
-    ax.set_xlim(-0.6, len(islands) - 0.4)
-    save(fig, "seabird-light-pollution", "strike-prob-by-island.svg")
-
-    fig, ax = plt.subplots(figsize=(7.5, 3.2))
-    months = [str(m) for m in range(1, 9)]
-    _prob_chart(ax, MONTHS8, [observed_rate(y, factors["month"], m) for m in months])
-    save(fig, "seabird-light-pollution", "strike-prob-by-month.svg")
+    levels, beta, cov = fit_strike_model(y, factors)
+    _effect_chart(
+        "strike-prob-by-island.svg", "Island", [ISLANDS[i] for i in levels["island"]],
+        marginal_means(levels, beta, cov, "island"),
+        left=0.75, yticks=[0, 0.1, 0.2, 0.3], height=2 * EFFECT_H + 0.45, ylabel=True,  # spans both rows: + one caption line and the row gap
+    )
+    _effect_chart(
+        "strike-prob-by-month.svg", "Month", MONTH_INITIALS,
+        marginal_means(levels, beta, cov, "month"),
+        left=0.45, yticks=[0, 0.4, 0.8],
+    )
+    _effect_chart(
+        "strike-prob-by-season.svg", "Season", [f"’{int(yr) % 100}" for yr in levels["year"]],
+        marginal_means(levels, beta, cov, "year"),
+        left=0.45, yticks=[0, 0.2, 0.4],
+    )
 
 
 # ---------------------------------------------------------------------- skua diet
