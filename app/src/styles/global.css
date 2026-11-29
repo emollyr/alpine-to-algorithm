@@ -68,9 +68,39 @@ a {
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  background: var(--bar-bg);
-  border-bottom: 1px solid var(--glass-border);
-  backdrop-filter: blur(8px);
+}
+/* Reading pages: like the Journey's chapter panel, text scrolling up disappears at the
+   bar's bottom edge, fading out over --bar-fade just below it. The bar itself is the same
+   see-through dark as on the Journey (with a blur), so a hero map still shows under it. */
+.site:not(.site--film) .site-header::before {
+  --bar-fade: 3rem;
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--bar-fade));
+  z-index: -1;
+  background: linear-gradient(var(--bar-bg) var(--header-h), transparent);
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(#000 var(--header-h), transparent);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+/* Over a full-screen hero map (Exploring Salzburg), the Journey's bar instead: a clear
+   fade into the map. Swapped in while the map is under the bar (useBarOverMap). */
+.site:not(.site--film) .site-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--bar-bg), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.site[data-bar="map"] .site-header::before {
+  opacity: 0;
+}
+.site[data-bar="map"] .site-header::after {
+  opacity: 1;
 }
 .site--film .site-header {
   position: fixed;
@@ -379,13 +409,20 @@ a {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* Hero mode: the map fills the screen under the site header, controls laid over it */
+/* Hero mode: the map fills the whole screen, running up under the see-through site bar
+   (as on the Journey), with its controls laid over it below the bar */
 .fog-map--hero,
 .fog-map-hero-placeholder {
   position: relative;
-  margin: 0;
-  height: calc(100svh - var(--header-h));
+  margin: calc(-1 * var(--header-h)) 0 0;
+  height: 100svh;
   background: var(--deep-sea);
+}
+.fog-map--hero .fog-map-corner {
+  top: calc(var(--header-h) + var(--space-1));
+}
+.fog-map--hero .maplibregl-ctrl-top-right {
+  top: var(--header-h);
 }
 .fog-map--hero .fog-map-canvas {
   height: 100%;
@@ -459,6 +496,42 @@ a {
 }
 .entry p {
   margin: 0.25rem 0 0;
+}
+/* Projects with a thumbnail (assets/thumbnails/<slug>): text left, picture right */
+.entry[data-thumb] {
+  display: grid;
+  grid-template-columns: 1fr 10rem;
+  gap: var(--space-3);
+  align-items: start;
+}
+.entry-thumb {
+  display: block;
+  margin-top: 0.35rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+}
+.entry-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.entry-thumb:hover img {
+  transform: scale(1.04);
+}
+@media (max-width: 40rem) {
+  .entry[data-thumb] {
+    grid-template-columns: 1fr 6.5rem;
+    gap: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-thumb img {
+    transition: none;
+  }
 }
 .chips {
   display: flex;
@@ -992,9 +1065,19 @@ cite {
 
 @media (prefers-reduced-transparency: reduce) {
   .chapter-panel,
-  .site-header,
+  .site--film .site-header,
+  .site-header::before,
   #site-nav {
     backdrop-filter: none;
     background: #141a16;
+    mask-image: none;
+  }
+  /* A plain solid bar on every page: no fade below it, no see-through version over maps */
+  .site-header::before {
+    inset: 0;
+    opacity: 1 !important;
+  }
+  .site-header::after {
+    display: none;
   }
 }

@@ -27,6 +27,7 @@ import {
   SATELLITE_PMTILES,
   WATER_PMTILES,
 } from "./sources";
+import { useBarOverMap } from "./useBarOverMap";
 
 /** pipeline/regions.json "salzburg": the terrain, and the fog, end here */
 const SALZBURG_BBOX: [number, number, number, number] = [12.55, 47.45, 13.6, 48.1];
@@ -76,6 +77,9 @@ export function FogMap({
   subtitle?: string;
 } = {}) {
   const hero = variant === "hero";
+  // The site bar fades into the map like on the Journey while the hero map is under it
+  const figureRef = useRef<HTMLElement>(null);
+  useBarOverMap(figureRef, hero);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   // Index into the timeline; null = today's full map (also the end of the timeline)
   const [step, setStep] = useState<number | null>(null);
@@ -203,7 +207,10 @@ export function FogMap({
       : 0;
 
   return (
-    <figure className={hero ? "figure fog-map fog-map--hero" : "figure fog-map"}>
+    <figure
+      ref={figureRef}
+      className={hero ? "figure fog-map fog-map--hero" : "figure fog-map"}
+    >
       <div
         className="fog-map-canvas"
         role="region"
