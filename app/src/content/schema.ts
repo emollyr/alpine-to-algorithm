@@ -9,6 +9,8 @@ const isoDate = z.iso.date(); // YYYY-MM-DD
 
 export const projectSchema = z.strictObject({
   title: z.string().min(1),
+  /** Shown under the title on the page (and on its hero), not in lists or links */
+  subtitle: z.string().min(1).optional(),
   /** Shorter label for the link on the Journey chapter; defaults to the title */
   navTitle: z.string().min(1).optional(),
   date: isoDate,

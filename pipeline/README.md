@@ -158,12 +158,12 @@ Ogburn 2006).
    - habitual places: stays of 90 min or more at the same spot on 2 or more days (home,
      work). A long summit lunch, once, still counts;
    - repeats in the same 30 m cell.
-3. **Line of sight** from 1.7 m above the ground: rays every 1/500 rad out to 15 km
+3. **Line of sight** from 1.7 m above the ground: rays every 1/667 rad out to 20 km
    (haze), a cell is seen if its ground rises above everything nearer on the ray (R2
    algorithm, Franklin & Ray 1994). Distant ground drops for the Earth's curvature less
-   refraction (k = 0.13). About 50 ms per viewpoint.
+   refraction (k = 0.13). About 90 ms per viewpoint (cost grows with the square of the distance).
 4. **Zones** by the nearest distance a cell was seen from: foreground up to 800 m,
-   middleground to 6.5 km, background to 15 km (the Forest Service's ½ and 4 miles).
+   middleground to 6.5 km, background to 20 km (the Forest Service's ½ and 4 miles).
    Patches and holes under 0.1 km² are removed (sieve), then the zones are polygonised,
    smoothed and the explored area cut out. On the page they are fog at 0.35, 0.5 and
    0.65 opacity (unseen fog is 0.95).

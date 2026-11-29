@@ -10,6 +10,23 @@ import NotFoundPage from "./NotFoundPage";
 // Only pages with `hero: fog-map` load the map (and maplibre) chunk
 const FogMap = lazy(() => import("@/map/FogMap").then((m) => ({ default: m.FogMap })));
 
+/**
+ * A link within the page to a collapsed <details> (e.g. a citation pointing at the
+ * references) opens it first, so the browser scrolls to visible content. Not every
+ * browser does this by itself.
+ */
+function openLinkedDetails(e: React.MouseEvent) {
+  const link = (e.target as HTMLElement).closest('a[href^="#"]');
+  const id = link?.getAttribute("href")?.slice(1);
+  const target = id ? document.getElementById(id) : null;
+  const details = target?.closest("details");
+  if (!target || !details) return;
+  e.preventDefault();
+  details.open = true;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  history.replaceState(history.state, "", `#${id}`);
+}
+
 export default function ProjectPage() {
   const { slug = "" } = useParams();
   const project = projects.find((p) => p.slug === slug);
@@ -25,11 +42,12 @@ export default function ProjectPage() {
   return (
     <Page
       title={project.title}
+      subtitle={project.subtitle}
       description={project.summary}
       hero={
         project.hero === "fog-map" && (
           <Suspense fallback={<div className="fog-map-hero-placeholder" />}>
-            <FogMap variant="hero" title={project.title} />
+            <FogMap variant="hero" title={project.title} subtitle={project.subtitle} />
           </Suspense>
         )
       }
@@ -40,7 +58,8 @@ export default function ProjectPage() {
         </>
       }
     >
-      <div className="prose">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only listens for clicks on the links inside, which are keyboard-operable */}
+      <div className="prose" onClick={openLinkedDetails}>
         <Suspense fallback={<p>Loading…</p>}>
           <Body />
         </Suspense>

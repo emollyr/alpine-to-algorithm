@@ -53,7 +53,7 @@ fog:
     enabled: true
     observer_m: 1.7         # eye height above the ground
     refraction_k: 0.13      # Earth curvature less refraction (ArcGIS default)
-    max_m: 15000            # haze: nothing further counts as seen
+    max_m: 20000            # haze: nothing further counts as seen
     spacing_m: 150          # viewpoints along walked stretches
     zones_m: [800, 6500]    # foreground / middleground limits (US Forest Service scenery zones)
     forest_radius_m: 30     # skip points with only tree cover this far round

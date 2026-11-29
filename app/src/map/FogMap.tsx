@@ -67,11 +67,13 @@ type Load =
 export function FogMap({
   variant = "inline",
   title,
+  subtitle,
 }: {
   /** "hero": fills the screen above a project page, with its controls laid over it */
   variant?: "inline" | "hero";
   /** Shown over the map in hero mode */
   title?: string;
+  subtitle?: string;
 } = {}) {
   const hero = variant === "hero";
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -202,12 +204,6 @@ export function FogMap({
 
   return (
     <figure className={hero ? "figure fog-map fog-map--hero" : "figure fog-map"}>
-      {hero && (
-        <div className="fog-map-title">
-          {title && <p className="fog-map-title-name">{title}</p>}
-          <a href="#page-start">Scroll for the story ⌄</a>
-        </div>
-      )}
       <div
         className="fog-map-canvas"
         role="region"
@@ -305,22 +301,32 @@ export function FogMap({
           )}
         </Map>
         {!satellite && <div className="paper-grain" />}
-        <div className="fog-basemap" role="group" aria-label="Background">
-          <button
-            type="button"
-            aria-pressed={!satellite}
-            onClick={() => setSatellite(false)}
-          >
-            Map
-          </button>
-          <button
-            type="button"
-            aria-pressed={satellite}
-            onClick={() => setSatellite(true)}
-            title="Sentinel-2 true colour, 16 Oct 2026"
-          >
-            Satellite
-          </button>
+        {/* Top left: the title card (hero mode), with the background switch under it */}
+        <div className="fog-map-corner">
+          {hero && (
+            <div className="fog-map-title">
+              {title && <p className="fog-map-title-name">{title}</p>}
+              {subtitle && <p className="fog-map-title-sub">{subtitle}</p>}
+              <a href="#page-start">Scroll for the story ⌄</a>
+            </div>
+          )}
+          <div className="fog-basemap" role="group" aria-label="Background">
+            <button
+              type="button"
+              aria-pressed={!satellite}
+              onClick={() => setSatellite(false)}
+            >
+              Map
+            </button>
+            <button
+              type="button"
+              aria-pressed={satellite}
+              onClick={() => setSatellite(true)}
+              title="Sentinel-2 true colour, 16 Oct 2026"
+            >
+              Satellite
+            </button>
+          </div>
         </div>
       </div>
       {/* Laid over the bottom of the map in hero mode; plain flow otherwise */}

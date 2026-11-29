@@ -136,6 +136,12 @@ a {
   font-size: clamp(2rem, 5vw, 2.75rem);
   line-height: 1.15;
 }
+.page-subtitle {
+  margin: -0.25rem 0 var(--space-1);
+  font-size: 1.25rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
 .page-intro,
 .entry-meta {
   margin: 0;
@@ -208,6 +214,48 @@ a {
 .figure-grid .figure {
   margin: 0;
 }
+/* APA reference list in MDX (<details className="references">): collapsed under its
+   heading, hanging indent, long URLs wrap */
+.prose details.references {
+  scroll-margin-top: calc(var(--header-h) + 1rem); /* clear of the sticky site header */
+}
+.prose details.references summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+.prose details.references summary::-webkit-details-marker {
+  display: none;
+}
+.prose details.references summary::after {
+  content: "▸ show";
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.prose details.references[open] summary::after {
+  content: "▾ hide";
+}
+.prose details.references summary h2 {
+  display: inline;
+}
+.prose details.references summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.prose .references p {
+  margin: 0 0 0.75rem;
+  padding-left: 2em;
+  text-indent: -2em;
+  overflow-wrap: anywhere;
+}
+/* The data-credits note after the list: a normal paragraph */
+.prose .references p:last-of-type {
+  margin-top: 1.25rem;
+  padding-left: 0;
+  text-indent: 0;
+}
 /* Fog-of-war map on a project page (map/FogMap.tsx) */
 .fog-map-canvas {
   position: relative;
@@ -251,14 +299,21 @@ a {
   font-size: 0.85rem;
   color: var(--text-muted);
 }
-/* Map / Satellite switch, under MapLibre's zoom buttons (10 px margin, 2 x 29 px) */
-.fog-basemap {
+/* Top-left column over the map: the hero's title card, then the Map / Satellite switch.
+   Kept clear of MapLibre's zoom buttons on the right. */
+.fog-map-corner {
   position: absolute;
-  top: 78px;
-  right: 10px;
+  top: var(--space-2);
+  left: var(--space-2);
   z-index: 2;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: calc(100% - 2 * var(--space-2) - 3rem);
+}
+.fog-basemap {
+  display: flex;
   overflow: hidden;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
@@ -275,7 +330,7 @@ a {
   cursor: pointer;
 }
 .fog-basemap button + button {
-  border-top: 1px solid var(--glass-border);
+  border-left: 1px solid var(--glass-border);
 }
 .fog-basemap button[aria-pressed="true"] {
   color: var(--text);
@@ -299,24 +354,27 @@ a {
 }
 .fog-map-title,
 .fog-map--hero .fog-map-controls {
-  position: absolute;
-  z-index: 2;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   background: var(--glass-bg);
   backdrop-filter: blur(8px);
 }
-.fog-map-title {
-  top: var(--space-2);
-  left: var(--space-2);
-  max-width: calc(100% - 2 * var(--space-2) - 3rem); /* clear of the zoom buttons */
+.fog-map--hero .fog-map-controls {
+  position: absolute;
+  z-index: 2;
 }
 .fog-map-title-name {
   margin: 0 0 0.15rem;
   font-size: clamp(1.2rem, 3vw, 1.6rem);
   font-weight: 600;
   line-height: 1.2;
+}
+.fog-map-title-sub {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--text-muted);
 }
 .fog-map-title a {
   font-size: 0.85rem;
