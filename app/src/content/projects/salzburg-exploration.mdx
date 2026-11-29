@@ -6,25 +6,39 @@ summary: A fog-of-war map of Salzburg that clears wherever I have walked or cycl
 tags: [OwnTracks, GPS, Python, Shapely, MapLibre, GitHub Actions]
 chapter: salzburg
 place: plus-techno-z
+hero: fog-map
 ---
 
-import { FogMap } from "@/map/FogMap";
+Inspired by scratch-art and map exploration in video games, I wanted to gamify and visualise my exploration of Salzburg. This map is the result.
 
-Strategy games hide the map until you explore it. I moved to Salzburg in September 2026,
-so I wanted the same view of my new city: what I have actually seen, and what is still
-fog. TODO: write this up in my own words.
+In the days leading up to my move to Austria, I was feeling equal-parts excited and intimidated by the strange new land that was to be my home. I enlisted the help of my partner Peter Berens, who set up the server, app and web-app that logs my phone's location. 
+
+Press ▶ on the map above, or drag the slider, to watch it grow day by day since I arrived.
+
 
 Climbing to high ground, especially to tall mountain peaks, results in a huge increase in cleared space because of the wide viewshed the vantage offers. This was important for me to show, because I feel the same thing happens internally when I go on a hike - I always remember, strongly and clearly, that I am in an amazing place, doing amazing things.
 
-<FogMap />
 
-Press ▶ under the map, or drag the slider, to watch it grow day by day since I arrived.
+## Making it
+
+TODO: the story of building it, in my own words.
 
 ## Data
 
 My phone records its location with [OwnTracks](https://owntracks.org/) and sends it to a
 self-hosted OwnTracks Recorder. A scheduled GitHub Action reads the history through the
 Recorder's HTTP API every six hours and rebuilds the map, so it grows as I explore.
+
+The **Satellite** switch on the map puts the same fog over a true-colour
+[Sentinel-2](https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2) image from
+16 October 2026: Sentinel-2A's Level-2A surface reflectance (bands 4, 3 and 2 at 10 m),
+from a morning that was cloud-free over the whole region. I read it from the open-data
+copy on AWS through the Earth Search STAC, mosaicked the two tiles, converted the bands to
+reflectance and gave every pixel the same contrast stretch. Contains modified Copernicus
+Sentinel data 2026.
+
+The map is made entirely by this pipeline: I haven't drawn or edited any part of it by
+hand.
 
 ## Method
 
@@ -34,25 +48,46 @@ OSMnx):
 1. Drop fixes less accurate than 100 m and anything outside the Salzburg region.
 2. Join consecutive fixes less than 300 m apart into paths.
 3. The phone often logs only every few minutes, so longer jumps would look like teleports.
-   Instead, they are routed along OpenStreetMap's footpaths, hiking trails and roads. Buses
-   follow the same roads, so bus and train trips use them too. A route is kept if it
-   could be covered in the time between the two fixes, however much a mountain trail
-   zig-zags. Where there's no route at all (trains, motorways), the two fixes are joined
-   with a straight line.
+   Instead, they are routed along the
+   [OpenStreetMap](https://www.openstreetmap.org/copyright) path network: footpaths,
+   hiking trails and every road except motorways, downloaded through the Overpass API
+   with [OSMnx](https://osmnx.readthedocs.io/). Buses follow the same roads, so bus and
+   train trips use it too. A route is kept only if it could be covered in the time between
+   the two fixes (walking 8 km/h, cycling 30 km/h, transit 160 km/h), however much a
+   mountain trail zig-zags. Where there's no route at all (trains, motorways), the two
+   fixes are joined with a straight line.
 4. Buffer every path and route by 120 m in a metric projection (UTM 33N), merge them, and
    smooth the result so nearby streets join into areas.
-5. Add any corrections I drew by hand, then subtract the result from the region to get the
-   fog.
-6. Standing on a summit, I've seen far more than a street shows me, so ground I could see
-   gets a lighter fog. From every walking point, rays are cast over a 30 m terrain model
-   ([Copernicus GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM))
-   with OpenStreetMap buildings added as walls, out to 15 km. A cell is seen if nothing
-   nearer rises above the line to it, allowing for the Earth's curvature. Among trees and
-   buildings my eye is put at ground level ([ESA WorldCover](https://esa-worldcover.org/)),
-   so a street sees little and a lakeshore sees across the water. The fog then thins by
-   how close I saw it from, using the US Forest Service's scenery distance zones: up to
-   800 m, up to 6.5 km and beyond. This is a cumulative "seen area" analysis, as used in
-   landscape planning and landscape archaeology.
+5. Subtract the result from the region to get the fog.
+6. Thin the fog over ground I could see from where I walked (below).
+
+### What I could see
+
+Standing on a summit, I've seen far more than a street shows me, so ground in sight of my
+walks gets a lighter fog. This is a cumulative "seen area" (viewshed) analysis, as used in
+landscape planning and landscape archaeology (Fisher 1994; Ogburn 2006).
+
+- **Terrain.** A 30 m grid built from the
+  [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
+  (streamed from AWS). OpenStreetMap buildings, from a [Protomaps](https://protomaps.com/)
+  extract, are added as walls at their mapped height (12 m if it isn't tagged). The DEM is
+  a surface model, so it includes treetops: where
+  [ESA WorldCover](https://esa-worldcover.org/) (10 m, 2021) shows trees or buildings, my
+  eye is put at ground level instead. A street sees little, and a lakeshore sees across
+  the water.
+- **Viewpoints.** Only points where I was walking, plus a point every 150 m between them,
+  not bus or train trips. Points deep in forest are dropped (you see trees), and so are
+  places I stay often, like home and work.
+- **Line of sight.** From 1.7 m above the ground, rays are cast every 1/500 radian out to
+  15 km. A cell is seen if nothing nearer on the ray rises above the line to it (the R2
+  algorithm, Franklin & Ray 1994), allowing for the Earth's curvature and atmospheric
+  refraction.
+- **Distance zones.** The fog thins by how close I saw a place from, using the US Forest
+  Service's scenery distance zones: foreground up to 800 m, middleground up to 6.5 km and
+  background up to 15 km. Patches smaller than 0.1 km² are removed.
+
+The 30 m grid blurs narrow streets and gorges, hedges and single trees don't block the
+view, and the weather is ignored, so "seen" means "could have been seen on a clear day".
 
 ## Privacy
 

@@ -7,6 +7,9 @@ import { formatDate } from "@/lib/dates";
 import { pages } from "@/routes";
 import NotFoundPage from "./NotFoundPage";
 
+// Only pages with `hero: fog-map` load the map (and maplibre) chunk
+const FogMap = lazy(() => import("@/map/FogMap").then((m) => ({ default: m.FogMap })));
+
 export default function ProjectPage() {
   const { slug = "" } = useParams();
   const project = projects.find((p) => p.slug === slug);
@@ -23,6 +26,13 @@ export default function ProjectPage() {
     <Page
       title={project.title}
       description={project.summary}
+      hero={
+        project.hero === "fog-map" && (
+          <Suspense fallback={<div className="fog-map-hero-placeholder" />}>
+            <FogMap variant="hero" title={project.title} />
+          </Suspense>
+        )
+      }
       intro={
         <>
           <time dateTime={project.date}>{formatDate(project.date)}</time>

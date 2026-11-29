@@ -14,6 +14,8 @@ const pmtilesUrl = (file: string) =>
 export const WATER_PMTILES = pmtilesUrl("water.pmtiles");
 /** Footpaths and trails, Salzburg only (pipeline/build_paths.py) */
 export const PATHS_PMTILES = pmtilesUrl("paths.pmtiles");
+/** Sentinel-2 true-colour raster tiles, Salzburg only (pipeline/build_satellite.py) */
+export const SATELLITE_PMTILES = pmtilesUrl("satellite-salzburg.pmtiles");
 
 /**
  * A source's layers; `prefix` keeps ids unique when one style is reused per region.

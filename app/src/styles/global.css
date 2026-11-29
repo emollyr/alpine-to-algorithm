@@ -251,6 +251,90 @@ a {
   font-size: 0.85rem;
   color: var(--text-muted);
 }
+/* Map / Satellite switch, under MapLibre's zoom buttons (10 px margin, 2 x 29 px) */
+.fog-basemap {
+  position: absolute;
+  top: 78px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+}
+.fog-basemap button {
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.fog-basemap button + button {
+  border-top: 1px solid var(--glass-border);
+}
+.fog-basemap button[aria-pressed="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.fog-basemap button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Hero mode: the map fills the screen under the site header, controls laid over it */
+.fog-map--hero,
+.fog-map-hero-placeholder {
+  position: relative;
+  margin: 0;
+  height: calc(100svh - var(--header-h));
+  background: var(--deep-sea);
+}
+.fog-map--hero .fog-map-canvas {
+  height: 100%;
+  border-radius: 0;
+}
+.fog-map-title,
+.fog-map--hero .fog-map-controls {
+  position: absolute;
+  z-index: 2;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+}
+.fog-map-title {
+  top: var(--space-2);
+  left: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-2) - 3rem); /* clear of the zoom buttons */
+}
+.fog-map-title-name {
+  margin: 0 0 0.15rem;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.fog-map-title a {
+  font-size: 0.85rem;
+}
+/* Bottom bar: clear of the attribution button at bottom right */
+.fog-map--hero .fog-map-controls {
+  bottom: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(40rem, calc(100% - 2 * var(--space-2) - 3rem));
+}
+.fog-map--hero .fog-timeline {
+  margin-top: 0;
+}
+.fog-map--hero figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+}
 .page section {
   margin-top: var(--space-4);
 }

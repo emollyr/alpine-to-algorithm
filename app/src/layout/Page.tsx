@@ -6,21 +6,26 @@ interface Props {
   description: string;
   /** Short line under the heading; defaults to nothing */
   intro?: ReactNode;
+  /** Shown edge to edge above the column, e.g. a full-screen map */
+  hero?: ReactNode;
   children?: ReactNode;
 }
 
 /** A normal reading page: heading, optional intro, content in a readable column. */
-export function Page({ title, description, intro, children }: Props) {
+export function Page({ title, description, intro, hero, children }: Props) {
   const heading = usePageMeta({ title, description });
   return (
-    <div className="page">
-      <header className="page-header">
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        {intro && <p className="page-intro">{intro}</p>}
-      </header>
-      {children}
-    </div>
+    <>
+      {hero}
+      <div className="page">
+        <header className="page-header" id="page-start">
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
+          {intro && <p className="page-intro">{intro}</p>}
+        </header>
+        {children}
+      </div>
+    </>
   );
 }

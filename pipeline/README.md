@@ -16,6 +16,7 @@ Setup: `uv sync`. Scripts import `_env.py`, which stops another PROJ install
 | `water.pmtiles` | `uv run build_water.py` | OpenStreetMap via the latest Protomaps build, cut with the `pmtiles` CLI |
 | `world-water.geojson` | `uv run build_water.py` | Natural Earth 1:50m rivers + lakes |
 | `paths.pmtiles` | `uv run build_paths.py` (after `build_water.py`) | OpenStreetMap footpaths and trails for Salzburg, from the same Protomaps extract |
+| `satellite-salzburg.pmtiles` | `uv run build_satellite.py` | Sentinel-2A L2A, 16 Oct 2026 (Earth Search STAC on AWS, no account); see below |
 | `fog-salzburg.geojson` (gitignored, built in CI) | `uv run owntracks_ingest.py` | OwnTracks Recorder API, filtered by `privacy.yaml` |
 
 Project-page charts (SVG, in `../app/src/assets/projects/`) come from
@@ -43,6 +44,29 @@ existing file, without downloading the DEM again.
 (https://github.com/protomaps/go-pmtiles/releases). `--skip-extract` reuses the
 last extract in `../data/processed/`. `build_paths.py` cuts the footpaths for the
 fog-of-war map out of that same extract, so run `build_water.py` first.
+
+## Satellite view (`build_satellite.py`)
+
+The fog-of-war map's Satellite switch shows a true-colour Sentinel-2 image under the fog.
+
+- **Scene:** Sentinel-2A, 16 Oct 2026, 10:10 UTC, relative orbit 22, MGRS tiles 33TUN and
+  33UUP. Chosen from the scene classification (SCL) inside the region: 0.8% and 1.8% cloud
+  and shadow, none over the city or Untersberg. The Sentinel-2B pass that morning covers
+  only part of the region, and 13 Oct is the clear fallback (`--date 2026-10-13`).
+- **Source:** ESA's L2A product (baseline 05.13) as cloud-optimised GeoTIFFs on AWS, found
+  through the Earth Search STAC. Only the region is read; the 10 m mosaic is cached in
+  `../data/raw/sentinel2/` (`--refresh` downloads again, about 3 min).
+- **Colour:** B04/B03/B02 to surface reflectance, DN × 0.0001. ESA's L2A has a +1000
+  DN offset since baseline 04.00, but Earth Search has already removed it from the pixels
+  (`earthsearch:boa_offset_applied`), even though `raster:bands` still lists −0.1, so it is
+  not subtracted again. The cache keeps raw DNs, tagged with the scale and offset used.
+  Then one fixed stretch for every pixel: reflectance 0 to
+  `--max-reflectance` (0.25), gamma `--gamma` (1.4) and saturation `--saturation` (1.15).
+  No per-tile percentiles, so tiles and scenes match.
+- **Tiles:** 512 px Web Mercator, z8 to `--max-zoom` (13, about 6 m per pixel), WebP at
+  `--quality` (75). MapLibre overzooms beyond z13.
+
+`--preview out.png` also writes a small PNG of the region to check the colours.
 
 ## Checking by eye
 
@@ -141,8 +165,8 @@ Ogburn 2006).
 4. **Zones** by the nearest distance a cell was seen from: foreground up to 800 m,
    middleground to 6.5 km, background to 15 km (the Forest Service's ½ and 4 miles).
    Patches and holes under 0.1 km² are removed (sieve), then the zones are polygonised,
-   smoothed and the explored area cut out. On the page they are fog at 0.4, 0.55 and
-   0.7 opacity (unseen fog is 0.88).
+   smoothed and the explored area cut out. On the page they are fog at 0.35, 0.5 and
+   0.65 opacity (unseen fog is 0.95).
 
 Limits: a 30 m model blurs narrow streets and gorges; buildings in OSM at z13 are merged
 into blocks; vegetation outside forest (hedges, single trees) doesn't block; weather is

@@ -70,7 +70,36 @@ export const ATTRIBUTION = {
   osm: "© OpenStreetMap contributors",
   worldcover: "ESA WorldCover 2021 (CC BY 4.0)",
   naturalEarth: "Natural Earth",
+  sentinel2:
+    "Contains modified Copernicus Sentinel data 2026 (Sentinel-2A, 16 Oct 2026), processed by ESA",
 };
+
+/** The same layers, shown or hidden (a hidden layer loads no tiles) */
+export const withVisibility = (layers: LayerProps[], visible: boolean): LayerProps[] =>
+  layers.map(
+    (l) =>
+      ({
+        ...l,
+        layout: { ...l.layout, visibility: visible ? "visible" : "none" },
+      }) as LayerProps,
+  );
+
+/**
+ * Sentinel-2 true colour (pipeline/build_satellite.py → satellite-<region>.pmtiles),
+ * the satellite view's basemap under the fog. Slightly muted so the fog's edges and
+ * the site's palette still read over it.
+ */
+export const satelliteLayers: LayerProps[] = [
+  {
+    id: "satellite",
+    type: "raster",
+    paint: {
+      "raster-saturation": -0.1,
+      "raster-resampling": "linear",
+      "raster-fade-duration": 150,
+    },
+  },
+];
 
 /** Coarse land + sea-depth bands along the whole route (pipeline/world_bands.py). */
 export const worldBandLayers: LayerProps[] = [
@@ -176,12 +205,12 @@ const FOG_OPACITY: ExpressionSpecification = [
   "match",
   ["coalesce", ["get", "zone"], ["get", "state"]],
   "fore",
-  0.4,
+  0.35,
   "middle",
-  0.55,
+  0.5,
   "back",
-  0.7,
-  0.88,
+  0.65,
+  0.95,
 ];
 
 /** 0 for features with feature state "hidden" (see FogMap), else `opacity` */
@@ -221,7 +250,7 @@ export const fogLayers: LayerProps[] = [
     layout: { "line-join": "round" },
     paint: {
       "line-color": FOG,
-      "line-opacity": unlessHidden(0.7),
+      "line-opacity": unlessHidden(0.85),
       // ~40 px at z15 is ~130 m: half of it reaches into the 120 m cleared corridor
       "line-width": byZoom(2, 40),
       "line-blur": byZoom(2, 40),

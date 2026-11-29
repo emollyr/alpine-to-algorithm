@@ -7,7 +7,6 @@ import Map, {
 } from "react-map-gl/maplibre";
 import type { FeatureCollection } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { chapters } from "@/content/chapters";
 import { formatDate } from "@/lib/dates";
 import { baseStyle } from "./style";
 import {
@@ -16,13 +15,24 @@ import {
   fogLayers,
   pathLayers,
   pieceOnDay,
+  satelliteLayers,
   timelineLayers,
   waterLayers,
+  withVisibility,
 } from "./layers";
-import { dataUrl, layerElements, PATHS_PMTILES, WATER_PMTILES } from "./sources";
+import {
+  dataUrl,
+  layerElements,
+  PATHS_PMTILES,
+  SATELLITE_PMTILES,
+  WATER_PMTILES,
+} from "./sources";
 
 /** pipeline/regions.json "salzburg": the terrain, and the fog, end here */
 const SALZBURG_BBOX: [number, number, number, number] = [12.55, 47.45, 13.6, 48.1];
+
+/** First view, fitted to any screen: the city down to the Untersberg summits */
+const OPENING_VIEW: [number, number, number, number] = [12.96, 47.69, 13.12, 47.84];
 
 interface FogData extends FeatureCollection {
   /** "no-data" when the pipeline ran without OwnTracks access (e.g. a pull-request build) */
@@ -54,12 +64,20 @@ type Load =
  * area is published (docs/adr/0002-gps-publication.md). Interactive: ctrl/⌘ + scroll
  * or two fingers to zoom, so the page still scrolls past it.
  */
-export function FogMap() {
+export function FogMap({
+  variant = "inline",
+  title,
+}: {
+  /** "hero": fills the screen above a project page, with its controls laid over it */
+  variant?: "inline" | "hero";
+  /** Shown over the map in hero mode */
+  title?: string;
+} = {}) {
+  const hero = variant === "hero";
   const [load, setLoad] = useState<Load>({ state: "loading" });
   // Index into the timeline; null = today's full map (also the end of the timeline)
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const camera = chapters.find((c) => c.id === "salzburg")!.camera;
   const timeline = withDayBefore(load.state === "ready" ? load.data.timeline : undefined);
   const last = timeline.length - 1;
   const shown = step === null ? undefined : timeline[step];
@@ -73,6 +91,9 @@ export function FogMap() {
   const onRef = useRef(new Set<number>());
   const hiddenRef = useRef(false);
   const [drawn, setDrawn] = useState(false); // the map has gone idle with today's fog on it
+  const attribClosed = useRef(false);
+  // Background under the fog: the paper map, or the Sentinel-2 image
+  const [satellite, setSatellite] = useState(false);
 
   useEffect(() => {
     const wanted = step !== null || (drawn && load.state === "ready");
@@ -180,7 +201,13 @@ export function FogMap() {
       : 0;
 
   return (
-    <figure className="figure fog-map">
+    <figure className={hero ? "figure fog-map fog-map--hero" : "figure fog-map"}>
+      {hero && (
+        <div className="fog-map-title">
+          {title && <p className="fog-map-title-name">{title}</p>}
+          <a href="#page-start">Scroll for the story ⌄</a>
+        </div>
+      )}
       <div
         className="fog-map-canvas"
         role="region"
@@ -188,12 +215,24 @@ export function FogMap() {
       >
         <Map
           ref={mapRef}
-          onIdle={() => load.state === "ready" && setDrawn(true)}
+          onIdle={(e) => {
+            if (load.state === "ready") setDrawn(true);
+            // MapLibre opens the compact attribution once the sources bring their
+            // credits; in hero mode it would sit under the slider bar, so close it the
+            // first time the map settles (the ⓘ button still opens it)
+            if (hero && !attribClosed.current) {
+              attribClosed.current = true;
+              e.target
+                .getContainer()
+                .querySelector(".maplibregl-ctrl-attrib")
+                ?.classList.remove("maplibregl-compact-show");
+            }
+          }}
           mapStyle={baseStyle}
           initialViewState={{
-            longitude: camera.center[0],
-            latitude: camera.center[1],
-            zoom: camera.zoom + 0.5,
+            bounds: OPENING_VIEW,
+            // room for the title card above and the slider bar below
+            fitBoundsOptions: { padding: { top: 90, bottom: 130, left: 16, right: 16 } },
           }}
           minZoom={9}
           maxZoom={16}
@@ -212,7 +251,7 @@ export function FogMap() {
             data={dataUrl("bands-salzburg.geojson")}
             attribution={ATTRIBUTION.copernicus}
           >
-            {layerElements(bandLayers, "salzburg")}
+            {layerElements(withVisibility(bandLayers, !satellite), "salzburg")}
           </Source>
           <Source
             id="water"
@@ -220,7 +259,7 @@ export function FogMap() {
             url={WATER_PMTILES}
             attribution={ATTRIBUTION.osm}
           >
-            {layerElements(waterLayers)}
+            {layerElements(withVisibility(waterLayers, !satellite))}
           </Source>
           <Source
             id="paths"
@@ -228,7 +267,17 @@ export function FogMap() {
             url={PATHS_PMTILES}
             attribution={ATTRIBUTION.osm}
           >
-            {layerElements(pathLayers)}
+            {layerElements(withVisibility(pathLayers, !satellite))}
+          </Source>
+          {/* under the fog, so it clears over the image the same way */}
+          <Source
+            id="satellite"
+            type="raster"
+            url={SATELLITE_PMTILES}
+            tileSize={512}
+            attribution={ATTRIBUTION.sentinel2}
+          >
+            {layerElements(withVisibility(satelliteLayers, satellite))}
           </Source>
           {load.state === "ready" && (
             <Source
@@ -255,53 +304,73 @@ export function FogMap() {
             </Source>
           )}
         </Map>
-        <div className="paper-grain" />
-      </div>
-      {timeline.length > 1 && (
-        <div className="fog-timeline">
+        {!satellite && <div className="paper-grain" />}
+        <div className="fog-basemap" role="group" aria-label="Background">
           <button
             type="button"
-            className="fog-timeline-play"
-            onClick={play}
-            aria-label={playing ? "Pause" : "Play: watch the map grow day by day"}
+            aria-pressed={!satellite}
+            onClick={() => setSatellite(false)}
           >
-            {playing ? "❚❚" : "▶"}
+            Map
           </button>
-          <input
-            type="range"
-            min={0}
-            max={last}
-            value={step ?? last}
-            onChange={(e) => {
-              const i = Number(e.target.value);
-              setPlaying(false);
-              setStep(i >= last ? null : i);
-            }}
-            aria-label="Date"
-            aria-valuetext={formatDate((shown ?? timeline[last]).day)}
-          />
-          <output className="fog-timeline-date">
-            {formatDate((shown ?? timeline[last]).day)}
-          </output>
+          <button
+            type="button"
+            aria-pressed={satellite}
+            onClick={() => setSatellite(true)}
+            title="Sentinel-2 true colour, 16 Oct 2026"
+          >
+            Satellite
+          </button>
         </div>
-      )}
-      <figcaption>
-        {load.state === "loading" && "Loading the map…"}
-        {load.state === "missing" && "The exploration data isn't available yet."}
-        {load.state === "ready" &&
-          (explored
-            ? (shown
-                ? shown.area_km2 === 0
-                  ? `${formatDate(shown.day)}: before I arrived, all fog. `
-                  : `About ${shown.area_km2} km² explored` +
-                    (shown.seen_km2 ? ` and ${shown.seen_km2} km² seen` : "") +
-                    ` by ${formatDate(shown.day)}. `
-                : `About ${explored.area_km2} km² explored so far` +
-                  (seenKm2 ? `, and ${seenKm2} km² more seen from the way` : "") +
-                  ` (updated ${formatDate(explored.updated)}). `) +
-              "Use ctrl/⌘ + scroll or two fingers to zoom."
-            : "No exploring recorded yet: it's all still fog.")}
-      </figcaption>
+      </div>
+      {/* Laid over the bottom of the map in hero mode; plain flow otherwise */}
+      <div className="fog-map-controls">
+        {timeline.length > 1 && (
+          <div className="fog-timeline">
+            <button
+              type="button"
+              className="fog-timeline-play"
+              onClick={play}
+              aria-label={playing ? "Pause" : "Play: watch the map grow day by day"}
+            >
+              {playing ? "❚❚" : "▶"}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={last}
+              value={step ?? last}
+              onChange={(e) => {
+                const i = Number(e.target.value);
+                setPlaying(false);
+                setStep(i >= last ? null : i);
+              }}
+              aria-label="Date"
+              aria-valuetext={formatDate((shown ?? timeline[last]).day)}
+            />
+            <output className="fog-timeline-date">
+              {formatDate((shown ?? timeline[last]).day)}
+            </output>
+          </div>
+        )}
+        <figcaption>
+          {load.state === "loading" && "Loading the map…"}
+          {load.state === "missing" && "The exploration data isn't available yet."}
+          {load.state === "ready" &&
+            (explored
+              ? (shown
+                  ? shown.area_km2 === 0
+                    ? `${formatDate(shown.day)}: before I arrived, all fog. `
+                    : `About ${shown.area_km2} km² explored` +
+                      (shown.seen_km2 ? ` and ${shown.seen_km2} km² seen` : "") +
+                      ` by ${formatDate(shown.day)}. `
+                  : `About ${explored.area_km2} km² explored so far` +
+                    (seenKm2 ? `, and ${seenKm2} km² more seen from the way` : "") +
+                    ` (updated ${formatDate(explored.updated)}). `) +
+                "Use ctrl/⌘ + scroll or two fingers to zoom."
+              : "No exploring recorded yet: it's all still fog.")}
+        </figcaption>
+      </div>
     </figure>
   );
 }

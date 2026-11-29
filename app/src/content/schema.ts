@@ -18,6 +18,8 @@ export const projectSchema = z.strictObject({
   chapter: z.string().optional(),
   /** Place id (content/places.ts) highlighted on the map when its Journey link is hovered */
   place: z.string().optional(),
+  /** A full-screen piece shown above the page's text, e.g. the fog-of-war map */
+  hero: z.enum(["fog-map"]).optional(),
   /** External links, e.g. the original slides */
   links: z.array(z.strictObject({ label: z.string(), href: z.url() })).default([]),
 });

@@ -18,13 +18,20 @@ All map data is pre-built by `pipeline/` and served as static files from `app/pu
   cycleways for Salzburg, cut from the same Protomaps extract into `paths.pmtiles`
   (`pipeline/build_paths.py`). They are drawn under the fog, so trails show clearly where
   explored and faintly elsewhere.
+- **Satellite view** (fog-of-war map only, behind a Map / Satellite switch): Sentinel-2A
+  L2A true colour (B4/B3/B2, 10 m) from 16 Oct 2026, cloud-free over the region, as WebP
+  raster tiles in `satellite-salzburg.pmtiles` (`pipeline/build_satellite.py`). Read from
+  the AWS open-data copy (Earth Search STAC), not the Copernicus Data Space: it is the
+  same ESA product and processing baseline, but stored as cloud-optimised GeoTIFFs, so
+  only the region is downloaded and no account or keys are needed, as for the DEM. One
+  date, one satellite, one UTM zone and one fixed stretch, so the mosaic has no seams.
 - **Colour** is by absolute elevation (`LAND_RAMP` / `SEA_RAMP` in `app/src/map/layers.ts`),
   so the world and regional layers match where they meet.
 - Band edges come from marching squares (contourpy), not pixel boundaries.
 
 Credits (shown in the map's ⓘ control): Copernicus DEM (DLR / Airbus, provided under
-COPERNICUS by the EU and ESA), NOAA NCEI ETOPO 2022, © OpenStreetMap contributors (ODbL),
-Natural Earth.
+COPERNICUS by the EU and ESA), "Contains modified Copernicus Sentinel data 2026", NOAA NCEI
+ETOPO 2022, © OpenStreetMap contributors (ODbL), Natural Earth.
 
 ## Scroll
 
