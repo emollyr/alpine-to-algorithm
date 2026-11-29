@@ -111,7 +111,7 @@ export const profile: Profile = {
       org: "University of Cape Town",
       place: "South Africa",
       points: [
-        "Advanced analytics, machine learning, operations research, software architecture, user-centred design, atmospheric science, systems thinking and sustainability, African intellectual history and gender studies;.",
+        "Advanced analytics, machine learning, operations research, software architecture, user-centred design, atmospheric science, systems thinking and sustainability, African intellectual history and gender studies.",
       ],
     },
   ],
