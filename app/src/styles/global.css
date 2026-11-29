@@ -160,6 +160,31 @@ a {
   height: auto;
   border-radius: var(--radius);
 }
+/* About page: portrait beside the bio on wide screens, above it on phones */
+.about-intro {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.about-photo {
+  flex: 0 0 14rem;
+  width: 14rem;
+  height: auto;
+  border-radius: var(--radius);
+}
+.about-intro .prose > p:first-child {
+  margin-top: 0;
+}
+@media (max-width: 40rem) {
+  .about-intro {
+    flex-direction: column;
+  }
+  .about-photo {
+    flex: none;
+    width: min(16rem, 100%);
+  }
+}
 /* Figures (Figure / Timelapse): charts were made on white, so they sit on a light card */
 .figure {
   margin: var(--space-3) 0;

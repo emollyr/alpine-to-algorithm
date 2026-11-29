@@ -27,23 +27,6 @@ export const pages = {
     nav: "Projects",
     description: "Earth observation and geodata science projects.",
   },
-  notes: {
-    path: "/notes",
-    title: "Notes",
-    nav: "Notes",
-    description: "Course and exam notes on remote sensing and geoinformatics.",
-  },
-  hikes: {
-    path: "/hikes",
-    title: "Hikes",
-    nav: "Hikes",
-    description: "Hikes around Salzburg and beyond: photos and short write-ups.",
-  },
-  tracks: {
-    path: "/tracks",
-    title: "Tracks",
-    description: "Where I've been since arriving in Salzburg. Coming soon.",
-  },
   about: {
     path: "/about",
     title: "About",

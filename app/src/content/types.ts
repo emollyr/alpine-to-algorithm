@@ -4,7 +4,7 @@ export interface CameraPreset {
   zoom: number;
 }
 
-/** In-site link, e.g. { label: "Course notes", to: "/notes" } */
+/** In-site link, e.g. { label: "Projects", to: "/projects" } */
 export interface Link {
   label: string;
   to: string;
@@ -34,7 +34,7 @@ export interface Chapter {
   /** Shown in the chapter panel and under its stop on the timeline */
   when: DateRange;
   body: string;
-  /** Extra links. Projects/notes/hikes that name this chapter are added automatically. */
+  /** Extra links. Projects that name this chapter are added automatically. */
   links?: Link[];
   /** Where the camera rests during this chapter */
   camera: CameraPreset;

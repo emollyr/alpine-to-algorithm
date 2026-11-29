@@ -21,7 +21,7 @@ Then wait until it actually serves (don't use a fixed sleep):
 timeout 30 bash -c 'until curl -sf http://localhost:5173/ >/dev/null; do sleep 1; done' && echo READY
 ```
 
-Pages: `/` (Journey map), `/projects`, `/notes`, `/hikes`, `/tracks`, `/about`.
+Pages: `/` (Journey map), `/projects`, `/about`.
 `/#salzburg` jumps to a chapter.
 
 ## Stop

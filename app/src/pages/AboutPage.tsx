@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import portrait from "@/assets/about/molly.jpeg";
 import { profile, type CvEntry } from "@/content/profile";
 import { Page } from "@/layout/Page";
 import { pages } from "@/routes";
@@ -49,10 +50,19 @@ export default function AboutPage() {
     profile;
   return (
     <Page {...pages.about}>
-      <div className="prose">
-        {bio.map((para) => (
-          <p key={para}>{para}</p>
-        ))}
+      <div className="about-intro">
+        <img
+          className="about-photo"
+          src={portrait}
+          alt="Molly laughing beside a snow-covered spruce"
+          width={1183}
+          height={1479}
+        />
+        <div className="prose">
+          {bio.map((para) => (
+            <p key={para}>{para}</p>
+          ))}
+        </div>
       </div>
 
       {(linkedin || cvFile) && (

@@ -6,7 +6,7 @@ An interactive, scrollytelling ePortfolio for the Copernicus Master in Digital E
 The home page plays the journey like a film. Scrolling flies a full-screen papercut
 terrain map from place to place. A side panel carries every chapter's text, highlighting
 the current one, and a timeline along the bottom shows where you are. A top menu leads to
-the other pages: Projects, Notes, Hikes and About (with Tracks to come).
+the other pages: Projects and About.
 
 ## Pages
 
@@ -14,7 +14,6 @@ the other pages: Projects, Notes, Hikes and About (with Tracks to come).
 |------|------|
 | `/` | Journey: map film, chapter panel, draggable timeline. Opens on the chapter whose dates include today; `/#salzburg` jumps to a chapter |
 | `/projects`, `/projects/<slug>` | Projects, one MDX file each. `/projects/salzburg-exploration` is the fog-of-war map (below) |
-| `/notes`, `/hikes`, `/tracks` | Placeholders for now |
 | `/about` | Bio, CV, LinkedIn, publications |
 
 See [ADR 0004](docs/adr/0004-site-structure.md) for routing, content and hosting decisions.

@@ -34,18 +34,6 @@ export const routes: RouteObject[] = [
         lazy: page(() => import("@/pages/ProjectPage").then((m) => m.default)),
       },
       {
-        path: child(pages.notes.path),
-        lazy: page(() => import("@/pages/ComingSoonPages").then((m) => m.NotesPage)),
-      },
-      {
-        path: child(pages.hikes.path),
-        lazy: page(() => import("@/pages/ComingSoonPages").then((m) => m.HikesPage)),
-      },
-      {
-        path: child(pages.tracks.path),
-        lazy: page(() => import("@/pages/ComingSoonPages").then((m) => m.TracksPage)),
-      },
-      {
         path: child(pages.about.path),
         lazy: page(() => import("@/pages/AboutPage").then((m) => m.default)),
       },
