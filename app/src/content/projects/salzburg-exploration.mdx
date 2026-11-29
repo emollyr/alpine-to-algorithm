@@ -10,6 +10,11 @@ place: plus-techno-z
 hero: fog-map
 ---
 
+import { Timelapse } from "@/components/Figure";
+import schafberg from "@/assets/projects/exploring-salzburg/schafberg-web.mp4";
+import schafbergPoster from "@/assets/projects/exploring-salzburg/schafberg-poster.jpg";
+
+
 Inspired by scratch-art and map exploration in video games, I wanted to gamify and visualise my exploration of Salzburg. This map is the result.
 
 # Into the fog
@@ -51,6 +56,16 @@ The data processing and visualisation is done through a Python script, which I w
 
 Each time I climb to a high point, be that on the hill around the fortress or the peak of Schafberg, I experience a rush of new discovery as I take in the view stretching to the horizon. In my first draft of this map, the cleared fog along the mountain trail to the peak did not capture that experience. So I added a viewshed analysis.
 
+<Timelapse
+  src={schafberg}
+  poster={schafbergPoster}
+  label="Panoramic view from the summit of Schafberg: the summit cross, Mondsee lake and the hills and valleys around it"
+  width={1280}
+  height={720}
+>
+  The view from the top of Schafberg, taken on 25 September 2026.
+</Timelapse>
+
 Using the Copernicus digital elevation model (DEM) and OpenStreetMap buildings, I calculate what ground is visible from each recorded location. The DEM is a surface model, so it includes treetops and buildings. To counteract this, I use ground level instead for locations categorised as in tree or building cover in [ESA WorldCover](https://esa-worldcover.org/) (10 m, 2021). I don't calculate viewsheds from locations within deep forest (as all I can see there is trees!) or where speeds indicate I was travelling by train or bus – 80% chance that I was reading a book instead of looking around! 
 
 The viewshed itself is determined by casting rays out every 1/667 radian to 20 km, from 1.6 m above the ground. A cell is seen if nothing nearer on the ray rises above the line to it (the R2 algorithm; [Franklin & Ray, 1994](#references)), allowing for the Earth's curvature and atmospheric refraction. 
@@ -63,7 +78,7 @@ This method does not account for poor weather affecting the visibility, or darkn
 
 # The fog left to clear
 
-This map is still a work in progress. The explored area will keep growing as I keep exploring, and the way it's made may also grow as I progress in my GIS and Earth Observation coursework!
+This map is still a work in progress. There are some bugs to work out, the explored area will keep growing as I keep exploring, and the way it's made may also grow as I progress in my GIS and Earth Observation coursework!
 
 The world feels so much bigger from the top of a mountain. Leaving my hometown, country and continent feels very similar to hiking up a new mountain. I hope this ePortfolio can show the view.
 
