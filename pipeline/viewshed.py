@@ -49,6 +49,9 @@ WORLDCOVER = (
 TREES, BUILT_UP = 10, 50  # WorldCover classes
 OBJECT_MAX_M = 30.0  # the eye is lowered at most this far (tallest trees/buildings)
 PROTOMAPS_BUILDS = "https://build-metadata.protomaps.dev/builds.json"
+# Protomaps answers 403 to urllib's default User-Agent, so send our own
+HTTP_HEADERS = {"User-Agent": "eportfolio-pipeline/1.0"}
+HTTP_TIMEOUT_S = 60  # a stalled request fails the terrain build instead of hanging the deploy
 BUILDING_ZOOM = 13
 TERRAIN_PARAMS = ("forest_radius_m", "ground_window_m", "building_default_m")
 
@@ -124,8 +127,10 @@ def remote_pmtiles(url: str):
     """get_bytes(offset, length) over HTTP range requests (for pmtiles.reader.Reader)."""
 
     def get_bytes(offset: int, length: int) -> bytes:
-        req = urllib.request.Request(url, headers={"Range": f"bytes={offset}-{offset + length - 1}"})
-        with urllib.request.urlopen(req) as resp:
+        req = urllib.request.Request(
+            url, headers={**HTTP_HEADERS, "Range": f"bytes={offset}-{offset + length - 1}"}
+        )
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
             return resp.read()
 
     return get_bytes
@@ -147,7 +152,8 @@ def buildings(bbox, to_utm, default_m: float) -> list[tuple[Polygon, float]]:
         f = open(local, "rb")  # noqa: SIM115  (closed below)
         reader = Reader(MmapSource(f))
     else:
-        with urllib.request.urlopen(PROTOMAPS_BUILDS) as resp:
+        req = urllib.request.Request(PROTOMAPS_BUILDS, headers=HTTP_HEADERS)
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
             latest = max(b["key"] for b in json.load(resp))
         print(f"buildings from Protomaps {latest} over HTTP (slow)", file=sys.stderr)
         reader = Reader(remote_pmtiles(f"https://build.protomaps.com/{latest}"))
