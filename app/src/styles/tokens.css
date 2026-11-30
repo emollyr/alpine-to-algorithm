@@ -12,7 +12,7 @@
 
   --header-h: 5.5rem;
   --timeline-h: 4.75rem;
-  --panel-w: min(26rem, 38vw);
+  --panel-w: min(30rem, 40vw);
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;

@@ -21,6 +21,10 @@ export interface Publication {
 }
 
 export interface Profile {
+  /** The pinned card at the top of the Journey's sidebar: who I am, at a glance */
+  intro: {
+    pitch: string;
+  };
   bio: string[];
   linkedin?: string;
   /** PDF in app/public/, e.g. "cv.pdf" (served under the site's base path) */
@@ -34,6 +38,10 @@ export interface Profile {
 }
 
 export const profile: Profile = {
+  intro: {
+    pitch:
+      "I'm an interdisciplinary (and now international!) Earth observation student, with a background in statistics and industry experience as a data scientist. I'm most interested in climate risk.",
+  },
   bio: [
     "I'm an interdisciplinary (and now international!) scientist with a background in statistics, computer science, geographical science, and history. I am specialising in geospatial data science and Earth observation.",
     "My research interest is quantifying risk under climate change to support adaptation and sustainable decision-making. I have professional experience structuring climate-model data for infrastructure vulnerability studies alongside engineers and climate specialists.",

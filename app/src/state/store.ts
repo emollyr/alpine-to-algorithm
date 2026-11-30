@@ -14,6 +14,9 @@ interface StoryState {
   /** Place id highlighted on the map by hovering/focusing a link in the chapter panel */
   activePlace: string | null;
   setActivePlace: (id: string | null) => void;
+  /** The visitor has moved the film themselves (scroll, keys, timeline), not just landed */
+  explored: boolean;
+  setExplored: () => void;
 }
 
 export const useStory = create<StoryState>((set) => ({
@@ -23,4 +26,6 @@ export const useStory = create<StoryState>((set) => ({
   setPanelInset: (panelInset) => set({ panelInset }),
   activePlace: null,
   setActivePlace: (activePlace) => set({ activePlace }),
+  explored: false,
+  setExplored: () => set({ explored: true }),
 }));

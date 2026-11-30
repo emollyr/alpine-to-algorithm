@@ -6,7 +6,8 @@ export const chapters: Chapter[] = [
   {
     id: "cape-town",
     title: "Statistics, Computing & Geography",
-    subtitle: "Undergraduate across two faculties, statistics tutor and research assistant",
+    subtitle:
+      "Undergraduate across two faculties, statistics tutor and research assistant",
     place: "Cape Town, South Africa (UCT)",
     when: { start: "2020", end: "2024" },
     body: "I studied applied statistics, computer science, environmental & geographical science and history at UCT, then did my Honours in statistics and data science. I put my statistics to work on environmental and climate research.",
@@ -28,7 +29,7 @@ export const chapters: Chapter[] = [
   {
     id: "salzburg",
     title: "Earth Observation & Geoinformatics",
-    subtitle: "CDE Year one · Master's student",
+    subtitle: "CDE Year one · EMJM Master's student",
     place: "Salzburg, Austria (PLUS)",
     when: { start: "2026-09", end: "2027-07" },
     body: "Remote sensing, spatial analysis and big Earth data at the University of Salzburg.",
@@ -38,7 +39,7 @@ export const chapters: Chapter[] = [
   {
     id: "brittany",
     title: "GeoData Science & AI4EO",
-    subtitle: "CDE Year two · Master's student",
+    subtitle: "CDE Year two · EMJM Master's student",
     place: "Brittany, France (UBS)",
     when: { start: "2027-09", end: "2028-07" },
     body: "On the horizon: specialising in AI for Earth observation, and my thesis.",

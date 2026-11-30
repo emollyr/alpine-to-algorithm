@@ -723,8 +723,40 @@ cite {
   left: 0;
   width: var(--panel-w);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: var(--bar-bg);
   border-right: 1px solid var(--glass-border);
+}
+/* Who I am, pinned above the chapters (JourneyIntro) */
+.journey-intro {
+  flex: none;
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--glass-border);
+}
+.journey-intro-photo {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--glass-border);
+}
+.journey-intro-pitch {
+  margin: 0;
+  line-height: 1.45;
+}
+.journey-intro-links {
+  margin-top: var(--space-2);
+}
+/* The space below the intro; the current chapter is centred in it */
+.chapter-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .chapter-list {
   position: relative;
@@ -733,9 +765,11 @@ cite {
   list-style: none;
   transform: translateY(var(--shift, 0px));
   will-change: transform;
-  /* Text fades out under the site bar. The mask moves against --shift, so the fade stays
-     at the top of the panel while the list slides; it's tall enough to cover the whole list. */
-  --fade: 3rem;
+  /* Text fades out under the intro card. The mask moves against --shift, so the fade stays
+     at the top of the viewport while the list slides; it's tall enough to cover the whole
+     list. It is one chapter's top padding deep, so a settled chapter's text starts just
+     below it. */
+  --fade: var(--space-3);
   mask-image: linear-gradient(transparent, #000 var(--fade));
   mask-size: 100% calc(100% + 100vh);
   mask-position: 0 calc(-1 * var(--shift, 0px));
@@ -779,6 +813,32 @@ cite {
 }
 .chapter-panel-toggle {
   display: none;
+}
+
+/* First-visit cue over the map, just above the timeline (ScrollHint) */
+.scroll-hint {
+  position: fixed;
+  z-index: 3;
+  left: var(--panel-w);
+  right: 0;
+  bottom: calc(var(--timeline-h) + var(--space-2));
+  width: max-content;
+  margin: 0 auto;
+  padding: 0.4rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.scroll-hint[data-gone] {
+  opacity: 0;
+}
+.scroll-hint-arrow {
+  color: var(--accent);
 }
 
 /* A compact bar, centred in the map area beside the chapter panel */
@@ -988,6 +1048,32 @@ cite {
     transform: none;
     mask-image: none;
   }
+  .chapter-viewport {
+    overflow: visible;
+  }
+  /* The sheet introduces me until the visitor moves the film, then shows the chapter */
+  .journey-intro {
+    grid-template-columns: 3.5rem 1fr;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2);
+    border-bottom: 0;
+  }
+  .journey-intro-photo {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .journey-intro-pitch {
+    font-size: 0.9rem;
+  }
+  .chapter-panel:not([data-intro]) .journey-intro,
+  .chapter-panel[data-intro] :is(.chapter-viewport, .chapter-panel-toggle) {
+    display: none;
+  }
+  .scroll-hint {
+    left: 0;
+    bottom: auto;
+    top: calc(var(--header-h) + var(--space-1));
+  }
   .chapter {
     opacity: 1;
     padding: var(--space-2) 0;
@@ -1004,7 +1090,7 @@ cite {
   .chapter-subtitle {
     font-size: 0.85rem;
   }
-  .chapter-panel:not([data-expanded="true"]) :is(.chapter-body, .chips) {
+  .chapter-panel:not([data-expanded="true"]) .chapter :is(.chapter-body, .chips) {
     display: none;
   }
   .chapter-panel-toggle {
@@ -1067,6 +1153,7 @@ cite {
   .chapter-panel,
   .site--film .site-header,
   .site-header::before,
+  .scroll-hint,
   #site-nav {
     backdrop-filter: none;
     background: #141a16;

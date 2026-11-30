@@ -19,7 +19,7 @@ export const pages = {
     title: SITE_NAME,
     nav: "Journey",
     description:
-      "From Cape Town to Salzburg to Brittany: an interactive map journey through the Copernicus Master in Digital Earth.",
+      "Molly Ryan: statistics, geospatial data and Earth observation. An interactive map of my journey from Cape Town to Salzburg and Brittany.",
   },
   projects: {
     path: "/projects",
