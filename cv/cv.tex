@@ -88,7 +88,8 @@
 
 % Experience / education entry: date, title, organisation, body
 \newcommand{\cventry}[4]{%
-  \cvrow{\cvdate{#1}}{\cvtitle{#2}\par\vspace{2pt}\cvorg{#3}\par\vspace{3pt}\cvtext #4}%
+  % \leavevmode: without it, \color in \cvtitle is the minipage's first (empty) line and the date aligns to that
+  \cvrow{\cvdate{#1}}{\leavevmode\cvtitle{#2}\par\vspace{2pt}\cvorg{#3}\par\vspace{3pt}\cvtext #4}%
   \par\vspace{0.5cm}}
 
 \begin{document}
@@ -107,26 +108,23 @@
    \href{mailto:erica.molly.ryan@gmail.com}{\underline{erica.molly.ryan@gmail.com}}\par\vspace{4pt}
    {\color{cvlight}\faLinkedin}\hspace{0.3cm}%
    \href{https://www.linkedin.com/in/erica-molly-ryan}{\underline{www.linkedin.com/in/erica-molly-ryan}}\par\vspace{4pt}
-   {\color{cvlight}\faGithub}\hspace{0.3cm}%
-   \href{https://github.com/emollyr}{\underline{github.com/emollyr}}\par\vspace{4pt}
-   % TODO: add the ePortfolio site URL here once it is deployed (\faGlobe)
+   {\color{cvlight}\faGlobe}\hspace{0.3cm}%
+   \href{https://emollyr.github.io/alpine-to-algorithm/}{\underline{emollyr.github.io/alpine-to-algorithm}}\par\vspace{4pt}
    {\color{cvlight}\faMapMarker*}\hspace{0.3cm}Salzburg, Austria\par\vspace{4pt}
    {\color{cvlight}Nationalities} South African, British}
 
 \vspace{0.7cm}
 
 %== BIO ==%
-% TODO: add availability, e.g. "...analytics, available from July 2027."
 \cvrow[c]{\cvlabel{BIO}}{\fontsize{10.5}{13.5}\selectfont
-Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary background in statistics, computer science, geography and history. At an engineering consultancy I built climate-data pipelines and web tools alongside engineers and climate specialists. I am looking for an internship in Earth observation, geospatial data science or climate-risk analytics.}
+Curious and driven interdisciplinary scientist with a background in statistics, computer science, environmental and geographical science, and history, now specialising in geospatial data science and Earth observation. My research interest lies in quantifying risk under climate change to support adaptation and sustainable decision-making. I have experience structuring climate-model data for infrastructure vulnerability studies alongside engineers and climate specialists.}
 
 
 %== EDUCATION ==%
 \cvsection{Education}
 
-% TODO: add expected completion date to the date range
 \cventry{Sep 2026 -- present}{Copernicus Master in Digital Earth}
-  {Paris Lodron University of Salzburg | Austria}
+  {Universität Salzburg, Université Bretagne Sud | Austria, France}
   {\begin{itemize}
     \item Geodata Science Track (AI4EO); second year in Brittany, France
     \item Coursework: remote sensing (optical, radar, LiDAR, UAV), object-based image analysis, big Earth data (Copernicus), spatial statistics, geospatial data modelling
@@ -142,7 +140,10 @@ Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary
 \cventry{Jan 2020 -- Dec 2023}{BSc in Applied Statistics, Computer Science, Environmental \& Geographical Science, History}
   {University of Cape Town | South Africa}
   {\begin{itemize}
-    \item Spanning the science and humanities faculties; highlights include atmospheric science, systems thinking, neural networks, regression, software architecture and South African history
+    \item Statistics: Neural networks, operations research, biostatistics, multivariate statistics, regression
+    \item Computer science: Software architecture, project management, computational theory, user-based design
+    \item Environmental and geographical science: Atmospheric science, systems thinking, sustainability, society and space
+    \item History: African intellectuals, gender studies, South Africa from the 1900s
   \end{itemize}}
 
 %== WORK EXPERIENCE ==%
@@ -156,7 +157,7 @@ Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary
     \item Engineered data workflows that extract and integrate multi-source spatial and design data to create a single source of truth and support digital twin data needs.
     \item Critically assessed and improved the asset register structure of local bulk water infrastructure, including site visits to water treatment plants.
     \item Designed and developed web applications to improve data access and cross-team collaboration.
-    \item Tools: Python, SQL, Apache Airflow, Docker, Azure Pipelines, TypeScript, Vue.js
+    \item Technology: Python, SQL, Docker, Azure Pipelines, TypeScript, Vue.js, Apache Airflow
   \end{itemize}}
 
 \cventry{Aug 2024 -- Dec 2024}{Research Assistant}
@@ -178,27 +179,23 @@ Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary
     \item Taught postgraduate and undergraduate science students R programming, statistical analysis, and study design; over 1000 hours of self-organised tutoring and freelance work in total.
   \end{itemize}}
 
-%== PROJECTS ==%
-\cvsection{Projects}
-
-\cventry{2026}{Interactive ePortfolio}
-  {\href{https://github.com/emollyr/alpine-to-algorithm}{\underline{github.com/emollyr/alpine-to-algorithm}}}
-  {\begin{itemize}
-    \item Python pipeline (rasterio, pyproj, Shapely, OSMnx) that turns elevation models and OpenStreetMap data into vector map tiles, including a viewshed analysis.
-    \item GPS-track ingestion with privacy filtering to map places visited, kept out of version control.
-    \item Scroll-driven map website built with React, TypeScript and MapLibre, with automated testing in GitHub Actions.
-  \end{itemize}}
-
 %== SKILLS ==%
 \cvsection{Skills}
 
 \cvrow{\cvlabel{Technical skills}}{\cvtext
 \begin{itemize}
   \item Programming: Python, R, SQL, TypeScript, Java
-  \item Geospatial: QGIS, ArcGIS Pro, rasterio, Shapely, OSMnx, MapLibre; spatial statistics, kriging, spatial cluster analysis
+  \item Geospatial: QGIS, ArcGIS Pro, MapLibre, Google Earth Engine, eCognition; spatial statistics, kriging, spatial cluster analysis
   \item Earth observation (currently studying): optical, radar, LiDAR and UAV remote sensing, object-based image analysis, Copernicus data
-  \item Statistics \& ML: uncertainty quantification (History Matching and Emulation), time series, Bayesian statistics, supervised and unsupervised learning, neural networks
-  \item Data engineering \& web: Git, Docker, Apache Airflow, Azure Pipelines, REST, GraphQL, Vue.js, Nginx
+  \item Statistics \& ML: uncertainty quantification, time series, Bayesian statistics, supervised and unsupervised learning, neural networks
+  \item Data engineering \& web: Git, Docker, Azure Pipelines, REST, GraphQL, Vue.js, Nginx,  Apache Airflow, 
+\end{itemize}}
+\vspace{0.5cm}
+
+\cvrow{\cvlabel{Personal skills}}{\cvtext
+\begin{itemize}
+  \item Interdisciplinary collaboration: undergraduate degree spanning science and humanities faculties; professional work alongside engineers, GIS and climate specialists, plant operators, and clients.
+  \item Communication: conveying complex technical concepts and insights to non-technical stakeholders through consultancy and tutoring experience.
 \end{itemize}}
 \vspace{0.5cm}
 
@@ -221,10 +218,10 @@ Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary
 
 \cvrow{\cvlabel{Honours and awards}}{\cvtext
 \begin{itemize}
-  \item Class medallist, BSc Hons Statistics and Data Science -- Top student of the year (2024)
+  \item First prize Honours project, second prize in Young Statisticians Poster Competition, South African Statistics Association annual conference (2025)
+  \item Top student of the year, BSc Hons Statistics and Data Science  (2024)
   \item Harry Crossley Foundation Prestigious Research Fellowship (2024)
-  \item Hyman Liberman Scholarship -- Highest marks in science Bachelor's degree (2024)
-  \item Second prize, Young Statisticians Poster Competition, SASA annual conference (2025)
+  \item Hyman Liberman Scholarship, for highest marks in science Bachelor's degree (2024)
   \item Dean's Merit List, multiple class medals (2021-2024)
 \end{itemize}}
 
