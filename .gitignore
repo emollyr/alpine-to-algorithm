@@ -14,3 +14,10 @@ data/processed/*
 app/public/data/fog-*.geojson
 # Personal CV (contains contact details); never commit
 /Molly_Ryan_CV.pdf
+# LaTeX build files (cv/cv.pdf is committed)
+cv/*.aux
+cv/*.log
+cv/*.out
+cv/*.fls
+cv/*.fdb_latexmk
+cv/*.synctex.gz

@@ -1,0 +1,243 @@
+%-------------------------
+% CV - Europass-style layout matching CDE CV PDF
+% Compile with pdflatex (run twice for "Page x / y")
+% Place your photo as "photo.jpg" next to this file (a grey box is used if missing)
+%-------------------------
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage[a4paper,
+    left=2.2cm, right=1.1cm,
+    top=3.3cm, bottom=1.9cm,
+    headheight=0.5cm, headsep=0.7cm, footskip=0.9cm]{geometry}
+
+\usepackage{xcolor}
+\definecolor{cvlight}{RGB}{30,80,165}   % header/footer/icons/rules
+\definecolor{cvdark}{RGB}{30,80,165}     % labels and entry titles
+\definecolor{cvgray}{RGB}{64,64,64}      % body text
+\definecolor{cvorg}{RGB}{80,80,80}       % organisation lines
+\color{cvgray}
+
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{fontawesome5}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,urlcolor=cvgray,linkcolor=cvgray,bookmarks=false,
+    pdftitle={Curriculum Vitae - Erica Molly Ryan},pdfauthor={Erica Molly Ryan}]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+%== Header / footer ==%
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[L]{\hspace{4.3cm}\color{cvlight}\fontsize{10}{12}\selectfont Curriculum Vitae}
+\fancyhead[R]{\color{cvlight}\fontsize{10}{12}\selectfont Erica Molly Ryan}
+\fancyfoot[R]{\color{cvlight}\fontsize{7.5}{9}\selectfont Page \thepage{} / \pageref{LastPage}}
+
+%== Column geometry ==%
+\newlength{\labelw}   \setlength{\labelw}{3.8cm}
+\newlength{\gapw}     \setlength{\gapw}{0.5cm}
+\newlength{\contentw} \setlength{\contentw}{13.4cm}
+
+%== Text styles ==%
+% \cvlabelplain: unraised label (used in section headings, which align to a rule)
+% \cvlabel: raised slightly so it lines up with the cap-height of 8.5pt body text beside it
+% \cvdate: raised so it top-aligns with the capitals of the 12pt entry title beside it
+%          (use ~1.3pt instead of 2.5pt to centre on the title)
+\newcommand{\cvlabelplain}[1]{{\color{cvdark}\fontsize{9.5}{11}\selectfont #1}}
+\newcommand{\cvlabel}[1]{\raisebox{0.7pt}{\color{cvdark}\fontsize{9.5}{11}\selectfont #1}}
+\newcommand{\cvdate}[1]{\raisebox{2.5pt}{\color{cvdark}\fontsize{8.5}{10}\selectfont #1}}
+\newcommand{\cvtitle}[1]{{\color{cvdark}\fontsize{12}{14}\selectfont #1}}
+\newcommand{\cvorg}[1]{{\color{cvorg}\fontsize{8.5}{11}\selectfont #1}}
+\newcommand{\cvtext}{\fontsize{8.5}{11}\selectfont}
+
+%== Bullet lists (square bullets, hollow squares at level 2) ==%
+\setlist[itemize,1]{label=\raisebox{0.25ex}{\fontsize{3}{3}\selectfont$\blacksquare$},
+    leftmargin=0.38cm, itemsep=0pt, parsep=0pt, topsep=0pt, partopsep=0pt}
+\setlist[itemize,2]{label=\raisebox{0.25ex}{\fontsize{3}{3}\selectfont$\square$},
+    leftmargin=0.38cm, itemsep=0pt, parsep=0pt, topsep=0pt, partopsep=0pt}
+
+%== Layout macros ==%
+% \cvrow[alignment]{label}{content}
+\newcommand{\cvrow}[3][t]{%
+  \par\noindent
+  \hbox to \textwidth{%
+    \begin{minipage}[#1]{\labelw}\raggedleft #2\end{minipage}%
+    \hspace{\gapw}%
+    \begin{minipage}[#1]{\contentw}\raggedright #3\end{minipage}\hss}%
+  \par}
+
+% Section heading: uppercase label + rule ending in a square
+\newcommand{\cvsection}[1]{%
+  \par\vspace{0.55cm}\noindent
+  \begin{minipage}[b]{\labelw}\raggedleft\cvlabelplain{\MakeUppercase{#1}}\end{minipage}%
+  \hspace{\gapw}%
+  \begin{minipage}[b]{\contentw}%
+    \color{cvlight}\rule[0.35ex]{\dimexpr\contentw-0.25cm\relax}{0.6pt}\rule[0.2ex]{0.25cm}{0.25cm}%
+  \end{minipage}%
+  \par\vspace{0.3cm}}
+
+% Experience / education entry: date, title, organisation, body
+\newcommand{\cventry}[4]{%
+  \cvrow{\cvdate{#1}}{\cvtitle{#2}\par\vspace{2pt}\cvorg{#3}\par\vspace{3pt}\cvtext #4}%
+  \par\vspace{0.5cm}}
+
+\begin{document}
+\thispagestyle{fancy}
+
+%== PERSONAL INFORMATION ==%
+\cvrow{\raisebox{3pt}{\cvlabel{PERSONAL INFORMATION}}}{{\fontsize{14}{16}\selectfont Erica Molly Ryan}}
+\vspace{0.3cm}
+
+\cvrow{%
+  \raisebox{\dimexpr0.3cm-\height\relax}{%
+    \IfFileExists{photos.png}{\includegraphics[width=2.5cm]{photos.png}}%
+    {\fcolorbox{gray!40}{gray!20}{\rule{0pt}{2.4cm}\hspace{2.4cm}}}}}%
+  {\cvtext
+   {\color{cvlight}\faEnvelope[regular]}\hspace{0.3cm}%
+   \href{mailto:erica.molly.ryan@gmail.com}{\underline{erica.molly.ryan@gmail.com}}\par\vspace{4pt}
+   {\color{cvlight}\faLinkedin}\hspace{0.3cm}%
+   \href{https://www.linkedin.com/in/erica-molly-ryan}{\underline{www.linkedin.com/in/erica-molly-ryan}}\par\vspace{4pt}
+   {\color{cvlight}Nationalities} South African, British}
+
+\vspace{0.7cm}
+
+%== BIO ==%
+\cvrow[c]{\cvlabel{BIO}}{\fontsize{10.5}{13.5}\selectfont
+Curious and driven interdisciplinary scientist with a background in statistics, geographical science, computer science, and history, now specialising in geospatial data science and Earth observation. My research interest lies in quantifying risk under climate change to support adaptation and sustainable decision-making, and I have experience structuring climate-model data for infrastructure vulnerability studies alongside engineers and climate specialists.}
+
+
+%== EDUCATION ==%
+\cvsection{Education}
+
+\cventry{Sep 2026 -- present}{Copernicus Master's in Digital Earth}
+  {Paris Lodron University of Salzburg | Austria}
+  {\begin{itemize}
+    \item Geodata Science Track (AI4EO)
+    \item Coursework (ongoing): advanced remote sensing (UAV, satellites, LiDAR, radar, and optical data), object-based image analysis, big Earth data (Copernicus), spatial statistics, methods in spatial analysis, geospatial data model design
+  \end{itemize}}
+
+\cventry{Jan 2024 -- Dec 2024}{BSc Hons Statistics and Data Science}
+  {University of Cape Town | South Africa}
+  {
+  \begin{itemize}
+    \item Thesis: Investigated an advanced calibration method to improve accessibility of complex model calibration under uncertainty (History Matching and Emulation), with applications in climate modelling and epidemiology.
+    \item Coursework: Spatial data science, time series analysis, machine learning, multivariate statistics, simulation, Bayesian statistics
+  \end{itemize}}
+
+\cventry{Jan 2020 -- Dec 2023}{BSc in Applied Statistics, Computer Science, Environmental \& Geographical Science, History}
+  {University of Cape Town | South Africa}
+  {\begin{itemize}
+    \item Environmental and geographical science: Atmospheric science, systems thinking, sustainability, society and space
+    \item History: African intellectuals, gender studies, South Africa from the 1900s
+    \item Statistics: Neural networks, operations research, biostatistics, multivariate statistics, regression
+    \item Computer science: Software architecture, project management, computational theory, user-based design
+  \end{itemize}}
+
+%== WORK EXPERIENCE ==%
+\cvsection{Work experience}
+
+\cventry{Feb 2025 -- Aug 2026}{Graduate Data Scientist}
+  {Zutari | www.zutari.com | Africa \& Middle East}
+  {\begin{itemize}
+    \item Set-up a database of climate-model projections for South Africa, working with the climate team to prepare data that feeds vulnerability analyses for infrastructure planning and design.
+    \item Engineered data workflows that extract and integrate multi-source spatial and design data to create a single source of truth and support digital twin data needs.
+    \item Critically assessed and improved the asset register structure of local bulk water infrastructure, including site visits to water treatment plants.
+    \item Designed and developed web applications to improve data access and cross-team collaboration.
+  \end{itemize}}
+
+\cventry{Aug 2024 -- Dec 2024}{Research Assistant}
+  {African Climate Development Initiative (ACDI) | University of Cape Town | South Africa}
+  {\begin{itemize}
+    \item Processed and analysed high-resolution spatial and temporal outputs from the JULES land surface model across Southern Africa (1980-2014), using time series and spatial cluster analysis to identify trends.
+    \item Built R scripts for animated spatio-temporal visualisations to communicate ground water dynamics.
+  \end{itemize}}
+
+\cventry{Aug 2024 -- Dec 2024}{Research Assistant}
+  {Climate Risk Lab | University of Cape Town | South Africa}
+  {\begin{itemize}
+    \item Conducted systematic literature screening to build an early-stage global database of animal mass mortality events, intended to support later hazard and vulnerability mapping and machine learning applications.
+    \item Helped refine the review criteria with peers.
+  \end{itemize}}
+
+\cventry{Jul 2021 -- Nov 2023}{Statistics Tutor}
+  {University of Cape Town | South Africa}
+  {\begin{itemize}
+    \item Taught postgraduate and undergraduate science students R programming, statistical analysis, and study design.
+  \end{itemize}}
+
+%== SKILLS ==%
+\cvsection{Skills}
+
+\cvrow{\cvlabel{Technical skills}}{\cvtext
+\begin{itemize}
+    \item Geospatial and remote sensing
+      \begin{itemize}
+        \item Spatial prediction, kriging, spatial cluster analysis, QGIS, ArcGIS Pro (Beginner); applied in studies, research at ACDI
+        \item Remote sensing (UAV, LiDAR, radar, optical), object-based image analysis, Copernicus data (in training; Master's in Digital Earth)
+  \end{itemize}
+  \item Research \& statistical modeling
+  \begin{itemize}
+     \item Uncertainty quantification and model calibration (History Matching and Emulation); applied in Honours thesis
+    \item Quantitative ecological analysis \& spatial statistics; applied in published seabird research (\textit{Ostrich})
+    \item Machine learning: supervised and unsupervised learning methods, neural networks (Beginner); applied in BSc studies
+  \end{itemize}
+  \item Data science
+  \begin{itemize}
+    \item Python (Advanced); applied in BSc studies, professional work
+    \item R, SQL, Java, Azure Pipelines (Intermediate); applied in BSc studies, research at ACDI, professional work
+    \item Apache Airflow, Docker (Beginner); applied in professional work
+  \end{itemize}
+  \item Web development and APIs
+  \begin{itemize}
+    \item Typescript, Vue.js, Pinia, REST, GraphQL, Nginx (Intermediate); applied in professional work
+  \end{itemize}
+\end{itemize}}
+\vspace{0.5cm}
+
+\cvrow{\cvlabel{Personal skills}}{\cvtext
+\begin{itemize}
+  \item Interdisciplinary collaboration: undergraduate degree spanning science and humanities faculties; professional work alongside engineers, GIS and climate specialists, plant operators, and clients.
+  \item Communication: conveying complex technical concepts and insights to non-technical stakeholders through consultancy and tutoring experience.
+  \item Problem solving and analytical thinking: designing improved data architectures and computational workflows for infrastructure projects.
+  \item Time management: planning and executing sprints as a data scientist; managed over 1000 hours of self-organised tutoring and freelance work.
+\end{itemize}}
+\vspace{0.6cm}
+
+\cvrow{\cvlabel{Languages}}{\cvtext
+\begin{itemize}
+  \item English (fluent), Afrikaans (basic)
+\end{itemize}}
+
+%== ADDITIONAL INFORMATION ==%
+\cvsection{Other}
+
+\cvrow{\cvlabel{Publications}}{\cvtext
+\begin{itemize}
+  \item Co-author (statistical analysis), \textit{Ostrich} journal publication: ``Dazzled by the light: the impact of light pollution from ships on seabirds at Tristan da Cunha'' (2021)
+\end{itemize}}
+
+\vspace{0.5cm}
+
+\cvrow{\cvlabel{Honours and awards}}{\cvtext
+\begin{itemize}
+  \item First prize, South African Statistical Association (SASA) Honours Project Competition (2025)
+  \item Second prize, Young Statisticians Poster Competition, SASA annual conference (2025)
+  \item Class medallist, BSc Hons Statistics and Data Science -- Top student of the year (2024)
+  \item Harry Crossley Foundation Prestigious Research Fellowship (2024)
+  \item Hyman Liberman Scholarship -- Highest marks in science Bachelor's degree (2024)
+  \item Computer Science Top Achiever -- Top 5\% (2022-2023)
+  \item Dean's Merit List, multiple class medals (2021-2024)
+\end{itemize}}
+
+
+\end{document}
