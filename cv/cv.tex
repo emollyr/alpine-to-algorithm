@@ -107,72 +107,86 @@
    \href{mailto:erica.molly.ryan@gmail.com}{\underline{erica.molly.ryan@gmail.com}}\par\vspace{4pt}
    {\color{cvlight}\faLinkedin}\hspace{0.3cm}%
    \href{https://www.linkedin.com/in/erica-molly-ryan}{\underline{www.linkedin.com/in/erica-molly-ryan}}\par\vspace{4pt}
+   {\color{cvlight}\faGithub}\hspace{0.3cm}%
+   \href{https://github.com/emollyr}{\underline{github.com/emollyr}}\par\vspace{4pt}
+   % TODO: add the ePortfolio site URL here once it is deployed (\faGlobe)
+   {\color{cvlight}\faMapMarker*}\hspace{0.3cm}Salzburg, Austria\par\vspace{4pt}
    {\color{cvlight}Nationalities} South African, British}
 
 \vspace{0.7cm}
 
 %== BIO ==%
+% TODO: add availability, e.g. "...analytics, available from July 2027."
 \cvrow[c]{\cvlabel{BIO}}{\fontsize{10.5}{13.5}\selectfont
-Curious and driven interdisciplinary scientist with a background in statistics, geographical science, computer science, and history, now specialising in geospatial data science and Earth observation. My research interest lies in quantifying risk under climate change to support adaptation and sustainable decision-making, and I have experience structuring climate-model data for infrastructure vulnerability studies alongside engineers and climate specialists.}
+Copernicus Master's student (Geodata Science \& AI4EO) with an interdisciplinary background in statistics, computer science, geography and history. At an engineering consultancy I built climate-data pipelines and web tools alongside engineers and climate specialists. I am looking for an internship in Earth observation, geospatial data science or climate-risk analytics.}
 
 
 %== EDUCATION ==%
 \cvsection{Education}
 
-\cventry{Sep 2026 -- present}{Copernicus Master's in Digital Earth}
+% TODO: add expected completion date to the date range
+\cventry{Sep 2026 -- present}{Copernicus Master in Digital Earth}
   {Paris Lodron University of Salzburg | Austria}
   {\begin{itemize}
-    \item Geodata Science Track (AI4EO)
-    \item Coursework (ongoing): advanced remote sensing (UAV, satellites, LiDAR, radar, and optical data), object-based image analysis, big Earth data (Copernicus), spatial statistics, methods in spatial analysis, geospatial data model design
+    \item Geodata Science Track (AI4EO); second year in Brittany, France
+    \item Coursework: remote sensing (optical, radar, LiDAR, UAV), object-based image analysis, big Earth data (Copernicus), spatial statistics, geospatial data modelling
   \end{itemize}}
 
 \cventry{Jan 2024 -- Dec 2024}{BSc Hons Statistics and Data Science}
   {University of Cape Town | South Africa}
-  {
-  \begin{itemize}
-    \item Thesis: Investigated an advanced calibration method to improve accessibility of complex model calibration under uncertainty (History Matching and Emulation), with applications in climate modelling and epidemiology.
-    \item Coursework: Spatial data science, time series analysis, machine learning, multivariate statistics, simulation, Bayesian statistics
+  {\begin{itemize}
+    \item Thesis: History Matching and Emulation for calibrating complex models under uncertainty, with applications in climate modelling and epidemiology; first prize, SASA Honours Project Competition (2025)
+    \item Coursework: spatial data science, time series analysis, machine learning, Bayesian statistics, simulation
   \end{itemize}}
 
 \cventry{Jan 2020 -- Dec 2023}{BSc in Applied Statistics, Computer Science, Environmental \& Geographical Science, History}
   {University of Cape Town | South Africa}
   {\begin{itemize}
-    \item Environmental and geographical science: Atmospheric science, systems thinking, sustainability, society and space
-    \item History: African intellectuals, gender studies, South Africa from the 1900s
-    \item Statistics: Neural networks, operations research, biostatistics, multivariate statistics, regression
-    \item Computer science: Software architecture, project management, computational theory, user-based design
+    \item Spanning the science and humanities faculties; highlights include atmospheric science, systems thinking, neural networks, regression, software architecture and South African history
   \end{itemize}}
 
 %== WORK EXPERIENCE ==%
 \cvsection{Work experience}
 
 \cventry{Feb 2025 -- Aug 2026}{Graduate Data Scientist}
-  {Zutari | www.zutari.com | Africa \& Middle East}
+  {Zutari | Africa \& Middle East}
+  % TODO: add figures where you can (number of climate models/variables, users or teams of the web apps)
   {\begin{itemize}
-    \item Set-up a database of climate-model projections for South Africa, working with the climate team to prepare data that feeds vulnerability analyses for infrastructure planning and design.
+    \item Set up a database of climate-model projections for South Africa, working with the climate team to prepare data that feeds vulnerability analyses for infrastructure planning and design.
     \item Engineered data workflows that extract and integrate multi-source spatial and design data to create a single source of truth and support digital twin data needs.
     \item Critically assessed and improved the asset register structure of local bulk water infrastructure, including site visits to water treatment plants.
     \item Designed and developed web applications to improve data access and cross-team collaboration.
+    \item Tools: Python, SQL, Apache Airflow, Docker, Azure Pipelines, TypeScript, Vue.js
   \end{itemize}}
 
 \cventry{Aug 2024 -- Dec 2024}{Research Assistant}
   {African Climate Development Initiative (ACDI) | University of Cape Town | South Africa}
   {\begin{itemize}
     \item Processed and analysed high-resolution spatial and temporal outputs from the JULES land surface model across Southern Africa (1980-2014), using time series and spatial cluster analysis to identify trends.
-    \item Built R scripts for animated spatio-temporal visualisations to communicate ground water dynamics.
+    \item Built R scripts for animated spatio-temporal visualisations to communicate groundwater dynamics.
   \end{itemize}}
 
 \cventry{Aug 2024 -- Dec 2024}{Research Assistant}
   {Climate Risk Lab | University of Cape Town | South Africa}
   {\begin{itemize}
     \item Conducted systematic literature screening to build an early-stage global database of animal mass mortality events, intended to support later hazard and vulnerability mapping and machine learning applications.
-    \item Helped refine the review criteria with peers.
   \end{itemize}}
 
 \cventry{Jul 2021 -- Nov 2023}{Statistics Tutor}
   {University of Cape Town | South Africa}
   {\begin{itemize}
-    \item Taught postgraduate and undergraduate science students R programming, statistical analysis, and study design.
+    \item Taught postgraduate and undergraduate science students R programming, statistical analysis, and study design; over 1000 hours of self-organised tutoring and freelance work in total.
+  \end{itemize}}
+
+%== PROJECTS ==%
+\cvsection{Projects}
+
+\cventry{2026}{Interactive ePortfolio}
+  {\href{https://github.com/emollyr/alpine-to-algorithm}{\underline{github.com/emollyr/alpine-to-algorithm}}}
+  {\begin{itemize}
+    \item Python pipeline (rasterio, pyproj, Shapely, OSMnx) that turns elevation models and OpenStreetMap data into vector map tiles, including a viewshed analysis.
+    \item GPS-track ingestion with privacy filtering to map places visited, kept out of version control.
+    \item Scroll-driven map website built with React, TypeScript and MapLibre, with automated testing in GitHub Actions.
   \end{itemize}}
 
 %== SKILLS ==%
@@ -180,39 +194,15 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 
 \cvrow{\cvlabel{Technical skills}}{\cvtext
 \begin{itemize}
-    \item Geospatial and remote sensing
-      \begin{itemize}
-        \item Spatial prediction, kriging, spatial cluster analysis, QGIS, ArcGIS Pro (Beginner); applied in studies, research at ACDI
-        \item Remote sensing (UAV, LiDAR, radar, optical), object-based image analysis, Copernicus data (in training; Master's in Digital Earth)
-  \end{itemize}
-  \item Research \& statistical modeling
-  \begin{itemize}
-     \item Uncertainty quantification and model calibration (History Matching and Emulation); applied in Honours thesis
-    \item Quantitative ecological analysis \& spatial statistics; applied in published seabird research (\textit{Ostrich})
-    \item Machine learning: supervised and unsupervised learning methods, neural networks (Beginner); applied in BSc studies
-  \end{itemize}
-  \item Data science
-  \begin{itemize}
-    \item Python (Advanced); applied in BSc studies, professional work
-    \item R, SQL, Java, Azure Pipelines (Intermediate); applied in BSc studies, research at ACDI, professional work
-    \item Apache Airflow, Docker (Beginner); applied in professional work
-  \end{itemize}
-  \item Web development and APIs
-  \begin{itemize}
-    \item Typescript, Vue.js, Pinia, REST, GraphQL, Nginx (Intermediate); applied in professional work
-  \end{itemize}
+  \item Programming: Python, R, SQL, TypeScript, Java
+  \item Geospatial: QGIS, ArcGIS Pro, rasterio, Shapely, OSMnx, MapLibre; spatial statistics, kriging, spatial cluster analysis
+  \item Earth observation (currently studying): optical, radar, LiDAR and UAV remote sensing, object-based image analysis, Copernicus data
+  \item Statistics \& ML: uncertainty quantification (History Matching and Emulation), time series, Bayesian statistics, supervised and unsupervised learning, neural networks
+  \item Data engineering \& web: Git, Docker, Apache Airflow, Azure Pipelines, REST, GraphQL, Vue.js, Nginx
 \end{itemize}}
 \vspace{0.5cm}
 
-\cvrow{\cvlabel{Personal skills}}{\cvtext
-\begin{itemize}
-  \item Interdisciplinary collaboration: undergraduate degree spanning science and humanities faculties; professional work alongside engineers, GIS and climate specialists, plant operators, and clients.
-  \item Communication: conveying complex technical concepts and insights to non-technical stakeholders through consultancy and tutoring experience.
-  \item Problem solving and analytical thinking: designing improved data architectures and computational workflows for infrastructure projects.
-  \item Time management: planning and executing sprints as a data scientist; managed over 1000 hours of self-organised tutoring and freelance work.
-\end{itemize}}
-\vspace{0.6cm}
-
+% TODO: add German with your level if you are learning it
 \cvrow{\cvlabel{Languages}}{\cvtext
 \begin{itemize}
   \item English (fluent), Afrikaans (basic)
@@ -223,6 +213,7 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 
 \cvrow{\cvlabel{Publications}}{\cvtext
 \begin{itemize}
+  % TODO: add the DOI link with \href once you have it
   \item Co-author (statistical analysis), \textit{Ostrich} journal publication: ``Dazzled by the light: the impact of light pollution from ships on seabirds at Tristan da Cunha'' (2021)
 \end{itemize}}
 
@@ -230,12 +221,10 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 
 \cvrow{\cvlabel{Honours and awards}}{\cvtext
 \begin{itemize}
-  \item First prize, South African Statistical Association (SASA) Honours Project Competition (2025)
-  \item Second prize, Young Statisticians Poster Competition, SASA annual conference (2025)
   \item Class medallist, BSc Hons Statistics and Data Science -- Top student of the year (2024)
   \item Harry Crossley Foundation Prestigious Research Fellowship (2024)
   \item Hyman Liberman Scholarship -- Highest marks in science Bachelor's degree (2024)
-  \item Computer Science Top Achiever -- Top 5\% (2022-2023)
+  \item Second prize, Young Statisticians Poster Competition, SASA annual conference (2025)
   \item Dean's Merit List, multiple class medals (2021-2024)
 \end{itemize}}
 
