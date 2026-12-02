@@ -51,11 +51,11 @@
 %== Text styles ==%
 % \cvlabelplain: unraised label (used in section headings, which align to a rule)
 % \cvlabel: raised slightly so it lines up with the cap-height of 8.5pt body text beside it
-% \cvdate: raised so it top-aligns with the capitals of the 12pt entry title beside it
-%          (use ~1.3pt instead of 2.5pt to centre on the title)
+% \cvdate: raised so it is vertically centred on the 12pt entry title beside it
+%          (use ~2.5pt instead of 1.3pt to top-align with the title's capitals)
 \newcommand{\cvlabelplain}[1]{{\color{cvdark}\fontsize{9.5}{11}\selectfont #1}}
 \newcommand{\cvlabel}[1]{\raisebox{0.7pt}{\color{cvdark}\fontsize{9.5}{11}\selectfont #1}}
-\newcommand{\cvdate}[1]{\raisebox{2.5pt}{\color{cvdark}\fontsize{8.5}{10}\selectfont #1}}
+\newcommand{\cvdate}[1]{\raisebox{1.3pt}{\color{cvdark}\fontsize{8.5}{10}\selectfont #1}}
 \newcommand{\cvtitle}[1]{{\color{cvdark}\fontsize{12}{14}\selectfont #1}}
 \newcommand{\cvorg}[1]{{\color{cvorg}\fontsize{8.5}{11}\selectfont #1}}
 \newcommand{\cvtext}{\fontsize{8.5}{11}\selectfont}
@@ -133,7 +133,7 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 \cventry{Jan 2024 -- Dec 2024}{BSc Hons Statistics and Data Science}
   {University of Cape Town | South Africa}
   {\begin{itemize}
-    \item Thesis: History Matching and Emulation for calibrating complex models under uncertainty, with applications in climate modelling and epidemiology; first prize, SASA Honours Project Competition (2025)
+    \item Thesis: History Matching and Emulation for calibrating complex models under uncertainty, with applications in climate modelling and epidemiology; first prize, South African Statistical Association Honours Project Competition (2025)
     \item Coursework: spatial data science, time series analysis, machine learning, Bayesian statistics, simulation
   \end{itemize}}
 
@@ -141,7 +141,7 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
   {University of Cape Town | South Africa}
   {\begin{itemize}
     \item Statistics: Neural networks, operations research, biostatistics, multivariate statistics, regression
-    \item Computer science: Software architecture, project management, computational theory, user-based design
+    \item Computer science: Software architecture, project management, computational theory, user-centred design
     \item Environmental and geographical science: Atmospheric science, systems thinking, sustainability, society and space
     \item History: African intellectuals, gender studies, South Africa from the 1900s
   \end{itemize}}
@@ -151,19 +151,17 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 
 \cventry{Feb 2025 -- Aug 2026}{Graduate Data Scientist}
   {Zutari | South Africa}
-  % TODO: add figures where you can (number of climate models/variables, users or teams of the web apps)
   {\begin{itemize}
-    \item Set up a database of climate-model projections for South Africa, working with the climate team to prepare data that feeds vulnerability analyses for infrastructure planning and design.
-    \item Engineered data workflows that extract and integrate multi-source spatial and design data to create a single source of truth and support digital twin data needs.
-    \item Digitised the system of asset management for bulk water infrastructure, including site visits to treatment plants.
-    \item Designed and developed web applications to improve data access and cross-team collaboration, working remotely with colleagues across Zutari's offices in Africa and the Middle East.
-    \item Technology: Python, SQL, Docker, Azure Pipelines, TypeScript, Vue.js, Redpanda, Apache Airflow
+    \item Designed a PostgreSQL database for $\sim$300\,GB of climate-model projections for South Africa, cutting common query times from about two minutes to two seconds; wrote the user guide for engineers new to SQL.
+    \item Built a streaming data lakehouse (MinIO, Redpanda, PostgreSQL) that integrates design, spatial and IoT data into a single source of truth for digital twins.
+    \item Built web applications for cross-team data access, and built Azure deployment and monitoring pipelines for the team's web apps and data workflows, working with colleagues across offices in Africa and the Middle East.
+    \item Digitised the asset register for bulk water infrastructure, including site visits to treatment plants.
   \end{itemize}}
 
 \cventry{Aug 2024 -- Dec 2024}{Research Assistant}
   {African Climate Development Initiative (ACDI) | University of Cape Town | South Africa}
   {\begin{itemize}
-    \item Processed and analysed high-resolution spatial and temporal outputs from the JULES land surface model across Southern Africa (1980-2014), using time series and spatial cluster analysis to identify trends.
+    \item Processed and analysed high-resolution spatial and temporal outputs from the JULES land surface model across Southern Africa (1979--2014), using time series and spatial cluster analysis to identify trends.
     \item Built R scripts for animated spatio-temporal visualisations to communicate groundwater dynamics.
   \end{itemize}}
 
@@ -189,7 +187,7 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
   \item Geospatial: QGIS, ArcGIS Pro, MapLibre, Google Earth Engine, eCognition; spatial statistics, kriging, spatial cluster analysis
   \item Earth observation (currently studying): optical, radar, LiDAR and UAV remote sensing, object-based image analysis, Copernicus data
   \item Statistics \& ML: uncertainty quantification, time series, Bayesian statistics, supervised and unsupervised learning, neural networks
-  \item Data engineering \& web: Git, Docker, Azure Pipelines, REST, GraphQL, Vue.js, Nginx,  Apache Airflow, 
+  \item Data engineering \& web: Git, Docker, Azure Pipelines, REST, GraphQL, Vue.js, Nginx, Apache Airflow
 \end{itemize}}
 \vspace{0.5cm}
 
@@ -211,15 +209,15 @@ Curious and driven interdisciplinary scientist with a background in statistics, 
 
 \cvrow{\cvlabel{Publications}}{\cvtext
 \begin{itemize}
-  % TODO: add the DOI link with \href once you have it
-  \item Co-author (statistical analysis), \textit{Ostrich} journal publication: ``Dazzled by the light: the impact of light pollution from ships on seabirds at Tristan da Cunha'' (2021)
+  \item Co-author (statistical analysis), \textit{Ostrich} journal publication: ``Dazzled by the light: the impact of light pollution from ships on seabirds at Tristan da Cunha'' (2021), \href{https://doi.org/10.2989/00306525.2021.1984998}{\underline{doi:10.2989/00306525.2021.1984998}}
 \end{itemize}}
 
 \vspace{0.5cm}
 
 \cvrow{\cvlabel{Honours and awards}}{\cvtext
 \begin{itemize}
-  \item First prize Honours project, second prize in Young Statisticians Poster Competition, South African Statistics Association annual conference (2025)
+  \item Erasmus Mundus Joint Master scholarship, Copernicus Master in Digital Earth (2026)
+  \item First prize Honours project, second prize in Young Statisticians Poster Competition, South African Statistical Association annual conference (2025)
   \item Top student of the year, BSc Hons Statistics and Data Science  (2024)
   \item Harry Crossley Foundation Prestigious Research Fellowship (2024)
   \item Hyman Liberman Scholarship, for highest marks in science Bachelor's degree (2024)
