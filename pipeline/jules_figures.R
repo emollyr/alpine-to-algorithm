@@ -79,7 +79,8 @@ theme_map <- function(base = 13) {
 cluster_cols <- c("1" = "#440154", "2" = "#31688e", "3" = "#35b779", "4" = "#fde725")
 save <- function(plot, name, w, h) {
   if (write_out) {
-    ggsave(file.path(out, name), plot, width = w, height = h, dpi = 200, bg = "white")
+    ggsave(file.path(out, name), plot, width = w, height = h, dpi = 200,
+           bg = plot$theme$plot.background$fill %||% "white")
     cat("wrote", name, "\n")
   }
 }
@@ -163,7 +164,12 @@ p_change <- ggplot(change, aes(x, y, fill = diff)) +
   guides(fill = guide_colourbar(barwidth = unit(9, "cm"), title.position = "top",
                                 title.hjust = 0.5)) +
   theme_map() +
-  theme(strip.text = element_text(face = "bold", size = 13))
+  # Dark, on the page colour (--deep-sea, --text in app/src/styles/tokens.css): near-zero
+  # change is near-white, so on a white background the land edges disappeared.
+  theme(plot.background = element_rect(fill = "#172029", colour = NA),
+        text = element_text(colour = "#f2efe6"),
+        strip.text = element_text(face = "bold", size = 13, colour = "#f2efe6"),
+        legend.text = element_text(colour = "#c9c5b8"))
 save(p_change, "soil-moisture-trough-to-peak.png", 12, 4.6)
 
 # ---- clustering -------------------------------------------------------------------
